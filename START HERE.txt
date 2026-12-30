@@ -49,4 +49,6 @@ kept so that earlier saves go on working). Delete that only if you no
 longer want them.
 
 Project: https://github.com/JuanMediaBuyer/AeroFrame
+Problems and feedback: https://github.com/JuanMediaBuyer/AeroFrame/issues
+Support AeroFrame: https://ko-fi.com/juanmediabuyer
 More: README.md, docs/TROUBLESHOOTING.md, docs/KNOWN-LIMITATIONS.md

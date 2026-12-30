@@ -30,7 +30,7 @@ Read [docs/macos.md](docs/macos.md) for how the Mac side works and [docs/archite
 - **Speed.** Rosetta, Wine and Metal each cost time. Profiling the frame loop and finding where it goes is valuable.
 - **Memory on 16 GB Macs.**
 - **Setup and packaging.** A faster or sturdier `setup.sh`, or a Mac app around it.
-- **Testing on other Macs.** Results from M1 to M4 machines and other macOS versions: open an issue with your Mac model, macOS version and the output of both test runs.
+- **Testing on other Macs.** Results from M1 to M4 machines and other macOS versions: [open an issue](https://github.com/JuanMediaBuyer/AeroFrame/issues) with your Mac model, macOS version and the output of both test runs.
 
 ## Making a change
 

@@ -26,6 +26,6 @@
 
 1. Play until it happens, then quit.
 2. **Logs → Save clean log**, and **Export benchmark → Save to Downloads**.
-3. Read both files, then attach them through **Support → Report an issue** ([issues](https://github.com/JuanMediaBuyer/AeroFrame/issues)), with your Mac's model, memory and macOS version.
+3. Read both files, then attach them through **Support → Issues and feedback** ([issues](https://github.com/JuanMediaBuyer/AeroFrame/issues)), with your Mac's model, memory and macOS version.
 
 Never attach game files, saves, GPU captures or the raw files in `bench-logs`.

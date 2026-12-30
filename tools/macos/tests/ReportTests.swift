@@ -144,7 +144,9 @@ struct ReportTests {
         links.github = "https://example.com/a/b"
         links.donate = [.init(name: "", url: "https://example.com/give"), .init(name: "Bad", url: "")]
         precondition(links.issuesURL?.absoluteString == "https://example.com/a/b/issues" && links.donations.count == 1 && links.donations[0].name == "Donate")
-        precondition((try? JSONDecoder().decode(Links.self, from: Data(contentsOf: root.appendingPathComponent(Links.file)))) != nil, "aeroframe-links.json cannot be read")
+        let own = Links.read(root), github = "https://github.com/JuanMediaBuyer/AeroFrame"
+        precondition(own.githubURL?.absoluteString == github && own.issuesURL?.absoluteString == github + "/issues" && own.releasesURL?.absoluteString == github + "/releases")
+        precondition(own.donations.count == 1 && own.donations[0].name == "Support AeroFrame" && own.donations[0].url.absoluteString == "https://ko-fi.com/juanmediabuyer")
         print("links passed")
     }
 

@@ -12,7 +12,7 @@ The first release under the name AeroFrame. Its engine is a modified WinMac 0.1.
 - Benchmark export in two clicks, with native, generated and displayed FPS kept apart.
 - Clean logs to share: names, folders, addresses, serial numbers and keys are taken out.
 - Setup for AMD Redstone, and for its networks on the Neural Engine, in the launcher.
-- Links for GitHub, Discord, issues and donations, set in `aeroframe-links.json`.
+- A **Support AeroFrame** button (Ko-fi), and links to GitHub, its issues for problems and feedback, and new versions. They are set in `aeroframe-links.json`.
 - The game's window, the F10 menu and the shader window carry the new name and colours.
 
 **The engine, against WinMac 0.1.13**

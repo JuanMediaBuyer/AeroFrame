@@ -4,6 +4,8 @@
 
 AeroFrame runs one Xbox Series title you own on an Apple Silicon Mac. It is made for the **MacBook Air with 16 GB**: a native Metal backend, FSR 4 Lite upscaling, optional AMD Redstone frame generation and a launcher that picks sensible settings for your Mac.
 
+[![Support AeroFrame](docs/images/support.svg)](https://ko-fi.com/juanmediabuyer)
+
 **No game is included, and none can be downloaded here.** You need your own lawful copy, in its original folder. AeroFrame is an independent project, not affiliated with or endorsed by any game developer or publisher, Apple, AMD, Microsoft or CodeWeavers.
 
 ## What to expect
@@ -44,7 +46,11 @@ The first start translates shaders and is slow, with things missing. When the co
 
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Known limitations](docs/KNOWN-LIMITATIONS.md) · [Changelog](CHANGELOG.md) · [Tuning guide](docs/tuning.md) · [Engine guide](docs/engine-guide.md) · [Native ARM64 (optional)](docs/macos-arm64.md) · [Developing](DEVELOPING.md)
 
-To [report a problem](https://github.com/JuanMediaBuyer/AeroFrame/issues), use **Logs → Save clean log** and **Export benchmark**. Both files stay on your Mac until you share them. Never post game files or saves.
+Bug reports, questions, ideas and results all go to **[GitHub Issues](https://github.com/JuanMediaBuyer/AeroFrame/issues)**. To report a problem, use **Logs → Save clean log** and **Export benchmark**. Both files stay on your Mac until you share them. Never post game files or saves.
+
+## Support AeroFrame
+
+AeroFrame is free, and every feature stays free. If it helps you, you can support its development on Ko-fi: **https://ko-fi.com/juanmediabuyer**. Giving is voluntary and unlocks nothing. It goes to AeroFrame's maintainer, not to the authors of the projects it is built on.
 
 ## Privacy
 
@@ -52,7 +58,7 @@ AeroFrame sends nothing: no telemetry, no account, no update check. It downloads
 
 ## Licence and credits
 
-GPL-3.0-or-later, see [LICENSE](LICENSE). Source: https://github.com/JuanMediaBuyer/AeroFrame AeroFrame is a modified version of WinMac, changed from December 2026 on.
+GPL-3.0-or-later, see [LICENSE](LICENSE). Source: https://github.com/JuanMediaBuyer/AeroFrame. AeroFrame is a modified version of WinMac, changed from December 2026 on.
 
 Contains code from WinMac by sahib453 and the WinMac contributors<br>
 https://github.com/sahib453/WinMac

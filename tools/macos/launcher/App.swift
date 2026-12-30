@@ -138,6 +138,15 @@ struct Launcher: View {
                 }.buttonStyle(.plain).foregroundStyle(on ? accent : .white.opacity(0.74))
             }
             Spacer()
+            if let give = links.donations.first {
+                Link(destination: give.url) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "heart.fill").font(.system(size: 12))
+                        Text(give.name).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    }.foregroundStyle(ink).frame(maxWidth: .infinity).frame(height: 36)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Opens " + give.url.absoluteString).padding(.bottom, 10)
+            }
             Text(Brand.tagline).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 13)
             Text(Brand.release).font(.caption2).foregroundStyle(.tertiary).padding(.horizontal, 13)
         }.padding(14).padding(.vertical, 6).frame(width: 194)
@@ -462,7 +471,7 @@ struct Launcher: View {
 
     // MARK: Support and About
 
-    func link(_ title: String, _ icon: String, _ text: String, _ url: URL?) -> some View {
+    func link(_ title: String, _ icon: String, _ text: String, _ url: URL) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon).font(.system(size: 17)).foregroundStyle(accent).frame(width: 26)
             VStack(alignment: .leading, spacing: 3) {
@@ -470,7 +479,7 @@ struct Launcher: View {
                 note(text)
             }
             Spacer()
-            if let url { Link("Open ↗", destination: url) } else { Text("Not set yet").foregroundStyle(.tertiary) }
+            Link("Open ↗", destination: url).foregroundStyle(accent)
         }
     }
 
@@ -482,23 +491,23 @@ struct Launcher: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Support development").font(.system(size: 18, weight: .semibold))
                         note("AeroFrame is free, and every feature stays free. If it helps you, a donation helps its maintainer keep testing and improving it. Giving is voluntary and unlocks nothing. It goes to AeroFrame’s maintainer, not to the authors of the projects it is built on.")
-                        if links.donations.isEmpty {
-                            Text("The donation link is not set yet.").font(.callout).foregroundStyle(.tertiary)
-                        } else {
-                            HStack { ForEach(links.donations, id: \.url) { item in Link(item.name + " ↗", destination: item.url).buttonStyle(.borderedProminent) } }
-                        }
+                        HStack(spacing: 12) {
+                            ForEach(links.donations, id: \.url) { item in
+                                Link(destination: item.url) { Label(item.name, systemImage: "heart.fill") }.buttonStyle(Primary()).help(item.url.absoluteString)
+                            }
+                        }.padding(.top, 4)
                     }
                 }
             }
-            heading("Community")
-            Panel {
-                link("GitHub", "chevron.left.forwardslash.chevron.right", "Source code, releases and the changelog.", links.githubURL)
-                Divider().overlay(.white.opacity(0.03))
-                link("Discord", "bubble.left.and.bubble.right", "Questions, results and settings from other players.", links.discordURL)
-                Divider().overlay(.white.opacity(0.03))
-                link("Report an issue", "ladybug", "Attach a shareable log or a benchmark from the Logs page. Never post game files or saves.", links.issuesURL)
-                Divider().overlay(.white.opacity(0.03))
-                link("New versions", "arrow.down.circle", "AeroFrame never looks for updates by itself. You have \(Brand.release).", links.releasesURL)
+            if let github = links.githubURL, let issues = links.issuesURL, let releases = links.releasesURL {
+                heading("Community")
+                Panel {
+                    link("GitHub", "chevron.left.forwardslash.chevron.right", "Source code, releases and the changelog.", github)
+                    Divider().overlay(.white.opacity(0.03))
+                    link("Issues and feedback", "bubble.left.and.bubble.right", "Report a problem, ask, or share an idea or your results on GitHub Issues. Attach a clean log or a benchmark from the Logs page, never game files or saves.", issues)
+                    Divider().overlay(.white.opacity(0.03))
+                    link("New versions", "arrow.down.circle", "AeroFrame never looks for updates by itself. You have \(Brand.release).", releases)
+                }
             }
             heading("Setup and help")
             Panel {
