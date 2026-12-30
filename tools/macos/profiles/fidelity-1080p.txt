@@ -1,0 +1,24 @@
+# clear-1080p with what costs GPU time as well: `PROFILE=fidelity-1080p tools/macos/m5-air.sh play`. Not played, and not
+# measured: clear-1080p already fills this Mac's GPU (24.7 fps in the middle, the GPU busy all of the frame, 28 December), so expect fewer frames.
+# The lines of clear-1080p:
+WINMAC_OUTPUT=1920x1080
+WINMAC_RENDER_SCALE=0.50
+WINMAC_UPSCALER_MODE=50%
+WINMAC_METALFX_FG=redstone
+WINMAC_SHARPNESS=50
+WINMAC_SHADOW_DETAIL=1
+WINMAC_METAL_PRESENT_FILTER=cubic
+WINMAC_METAL_PRESENT_FILTER_EXPLICIT=1
+WINMAC_CULL_AREA_FIX=1
+WINMAC_DEPTH16_BIAS=1
+WINMAC_AMBIENT_NOISE_MOVES=1
+WINMAC_METAL_ANISO=16
+# The sun's shadow for every pixel, where the title takes every other one: no teeth at its edges. 0.3 to 0.9 ms upstream on
+# an M5 Pro at 1552x970, nothing seen in a busy street.
+WINMAC_FULL_SUN_SHADOWS=1
+# What `low` took away, back at the title's own level on this console. Parts between commas; each of 3 to 8 is an option of
+# the settings menu too (F10, "Console ..."), where off takes it out again from the next start on.
+#   1 reflections let through by what stands around    2 the world's detail and its shadows as far as the title's least,
+#   0.75 (every other profile: 0.75 of `low` times 0.7, so 0.525)    3 light    4 fog, particles
+#   5 soft shadows    6 materials    7 water and mirrors    8 grass
+WINMAC_TITLE_SET=ssro_sample_count=2,lod_scale=1+draw_scale=0.75,lighting_quality=1,volumetrics_quality=4+particle_quality=1,shadow_soft_shadows=2+shadow_particle_shadows=1,decal_quality=2+deepsurface_quality=2+alpha_transmission=2+pom_quality=1,water_quality=4+water_reflection_res_x=512+water_reflection_res_y=256+water_reflection_ssr=1+water_lighting_quality=2+water_simulation_quality=1+water_surface_wave_sim_quality=1+mirror_quality=2,grass_lod=0.8

@@ -1,0 +1,91 @@
+{
+ "about": "How many threads mirror descriptor slots, and how many inflate streamed files beside a frame's jobs. The second is a model (helper_rank.rs): a gain in it is a reason for turns in play, no more.",
+ "workloads": [
+  {
+   "id": "slots",
+   "test": "descriptor::metal::batches::tests::metal_heap_sync_timing",
+   "env": {
+    "WINMAC_HEAP_LOCKS": 1,
+    "WINMAC_HEAP_SYNC_THREADS": 4
+   },
+   "metrics": {
+    "ns": "slots=\\d+ stride=\\d+ .*?=\\[\\[.*?\\], \\[(.*?)\\]\\]"
+   }
+  },
+  {
+   "id": "crowd",
+   "test": "helper_rank::tests::frames_beside_streaming",
+   "env": {
+    "CROWD_RAISE": 1
+   },
+   "cpu": false,
+   "metrics": {
+    "frame": "streams, below normal frame ([\\d.]+) ms",
+    "P99": "streams, below normal .*?P99 ([\\d.]+)",
+    "streaming": "streams, below normal .*?streaming ([\\d.]+)"
+   },
+   "higher": [
+    "streaming"
+   ],
+   "decide": [
+    "frame"
+   ]
+  }
+ ],
+ "candidates": [
+  {
+   "id": "slot threads 2",
+   "on": [
+    "slots"
+   ],
+   "set": {
+    "WINMAC_HEAP_SYNC_THREADS": 2
+   }
+  },
+  {
+   "id": "slot threads 3",
+   "on": [
+    "slots"
+   ],
+   "set": {
+    "WINMAC_HEAP_SYNC_THREADS": 3
+   }
+  },
+  {
+   "id": "slot threads 6",
+   "on": [
+    "slots"
+   ],
+   "set": {
+    "WINMAC_HEAP_SYNC_THREADS": 6
+   }
+  },
+  {
+   "id": "streaming threads 2",
+   "on": [
+    "crowd"
+   ],
+   "set": {
+    "CROWD_STREAMS": 2
+   }
+  },
+  {
+   "id": "streaming threads 3",
+   "on": [
+    "crowd"
+   ],
+   "set": {
+    "CROWD_STREAMS": 3
+   }
+  },
+  {
+   "id": "streaming threads 6",
+   "on": [
+    "crowd"
+   ],
+   "set": {
+    "CROWD_STREAMS": 6
+   }
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+AeroFrame · Public Beta 0.1.0 · Built for the Air.
+
+INSTALL
+
+1. Extract the whole ZIP to a folder you can write to. Keep AeroFrame.app
+   beside setup.sh and the other files. Double-click AeroFrame.app.
+
+2. AeroFrame is not notarized by Apple, so macOS stops it the first time.
+   Only go on if you trust where you got it. If macOS reports malware or
+   says the app is damaged, stop and download it again from the project.
+
+   Dismiss the alert. Open System Settings > Privacy & Security, scroll to
+   Security, find AeroFrame and click Open Anyway. Then confirm Open.
+   Apple's guide: https://support.apple.com/en-us/102445
+
+3. If AeroFrame says it can't find its files, macOS is running a temporary
+   copy. Quit it, run this in Terminal with your own folder, and open it
+   again:
+       xattr -dr com.apple.quarantine ~/Downloads/AeroFrame
+
+   If macOS asks whether AeroFrame may use your Downloads folder (or the
+   folder you extracted to), click Allow. Its window opens after that.
+
+4. Setup opens by itself. Get Apple's Game Porting Toolkit .dmg with your
+   Apple account, choose it, and click Run setup. The first build takes
+   about an hour and needs 15 GB free. Keep AeroFrame open meanwhile.
+
+5. In Setup, install FSR 4 and AMD Redstone. They are optional, need
+   macOS 26, and the Balanced profile is made for them.
+
+6. Choose your own game's .exe, outside the AeroFrame folder. No game is
+   included. Pick a profile and click Launch Game.
+
+FIRST START
+
+Expect a black screen for a minute, then 1 to 15 FPS for ten minutes or
+more, with water, effects or objects missing while shaders are translated.
+When the counter at the top left says 0 left, quit and start again.
+
+CHECK THE DOWNLOAD (optional)
+
+       shasum -a 256 -c AeroFrame-0.1.0-beta-macOS-arm64.zip.sha256
+
+REMOVE
+
+Delete the AeroFrame folder. Your saves are in
+~/Library/Application Support/WinMac/Saves (the engine's own folder name,
+kept so that earlier saves go on working). Delete that only if you no
+longer want them.
+
+Project: https://github.com/JuanMediaBuyer/AeroFrame
+More: README.md, docs/TROUBLESHOOTING.md, docs/KNOWN-LIMITATIONS.md

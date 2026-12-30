@@ -1,0 +1,10 @@
+{
+  "_help": "The links AeroFrame.app shows. HTTPS addresses only; an empty one is shown as not set. No rebuild needed: open the app again.",
+  "github": "https://github.com/JuanMediaBuyer/AeroFrame",
+  "issues": "https://github.com/JuanMediaBuyer/AeroFrame/issues",
+  "releases": "https://github.com/JuanMediaBuyer/AeroFrame/releases",
+  "discord": "",
+  "donate": [
+    { "name": "Support AeroFrame", "url": "" }
+  ]
+}

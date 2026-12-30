@@ -1,0 +1,14 @@
+// What the Mac GPU's compiler says of translated compute programs: instructions by kind, registers, spilled bytes, with
+// the converter set as the bridge sets it. `stats list.txt out.json`, a path to a DXIL container a line. The numbers are
+// the driver's own (a private reflection key, "performanceStatistics"): for looking, not for shipping.
+// FLAGS=0x697 keeps bounds checks, NOYIELD=1 and NOCOH=1 leave those options out.
+#define main original_main
+#include "../msc-probes/msc_probes.m"
+#undef main
+#import <objc/runtime.h>
+int main(int c_,char**v){@autoreleasepool{load_msc();dev=MTLCreateSystemDefaultDevice();NSMutableDictionary*all=[NSMutableDictionary dictionary];uint64_t fl=getenv("FLAGS")?strtoull(getenv("FLAGS"),0,0):(2|4|16|0x80|0x600);
+ NSArray*files=[[NSString stringWithContentsOfFile:@(v[1]) encoding:4 error:nil] componentsSeparatedByString:@"\n"];
+ for(NSString*p in files)@autoreleasepool{if(!p.length)continue;NSData*d=[NSData dataWithContentsOfFile:p];P in=msc.object_from_dxil(d.bytes,d.length,0),c=msc.compiler_create(),err=NULL;msc.set_gpu_family(c,1010);msc.set_compat(c,fl);msc.set_entry(c,"winmac_main");{static void*h;if(!h)h=dlopen(getenv("MSC_LIB"),RTLD_NOW);int y=!getenv("NOYIELD"),co=!getenv("NOCOH");((void(*)(P,bool,int,uint16_t,uint16_t))dlsym(h,"_Z21IRCompilerEnableYieldP10IRCompilerb17DXIL2AIRYieldModett"))(c,y,y?3:0,y?128:0,y?2048:0);((void(*)(P,bool))dlsym(h,"_Z33IRCompilerSupportGloballyCoherentP10IRCompilerb"))(c,co);((void(*)(P,bool))dlsym(h,"_Z29IRCompilerEnableFP64EmulationP10IRCompilerb"))(c,1);((void(*)(P,bool))dlsym(h,"_Z27IRCompilerPatchFloatToUnormP10IRCompilerb"))(c,1);((void(*)(P,bool))dlsym(h,"_Z32IRCompilerEnableGOSPayloadReadWAP10IRCompilerb"))(c,1);((void(*)(P,bool))dlsym(h,"_Z31IRCompilerEnableShaderDetectionP10IRCompilerb"))(c,1);}P o=msc.compile(c,NULL,in,&err);if(!o){fprintf(stderr,"msc %s\n",p.UTF8String);continue;}P lib=msc.metallib_create();if(!msc.get_metallib(o,STAGE_COMPUTE,lib))continue;NSMutableData*b=[NSMutableData dataWithLength:msc.metallib_size(lib)];msc.metallib_bytes(lib,b.mutableBytes);msc.metallib_destroy(lib);msc.object_destroy(o);msc.object_destroy(in);msc.compiler_destroy(c);id<MTLFunction>f=function(b);
+  NSError*e=nil;MTLComputePipelineReflection*r=nil;id<MTLComputePipelineState>ps=[dev newComputePipelineStateWithFunction:f options:(MTLPipelineOption)(3|(1ull<<18)) reflection:&r error:&e];if(!ps){fprintf(stderr,"agx %s %s\n",p.UTF8String,e.localizedDescription.UTF8String);continue;}
+  NSDictionary*q=[(id)r valueForKey:@"performanceStatistics"];NSMutableDictionary*w=[NSMutableDictionary dictionary];for(NSString*k in q){id x=q[k];if([x isKindOfClass:[NSNumber class]])w[k]=x;}w[@"maxThreads"]=@(ps.maxTotalThreadsPerThreadgroup);all[p.lastPathComponent]=w;}
+ [[NSJSONSerialization dataWithJSONObject:all options:0 error:nil] writeToFile:@(v[2]) atomically:YES];}}

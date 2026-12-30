@@ -1,0 +1,17 @@
+# The steady picture: `PROFILE=steady-936p tools/macos/m5-air.sh play`, or in front of tools/macos/evaluate.sh. Settings over
+# m5-air-16gb.txt; arguments win over these. The world is the same: density, distances, traffic, light and detail are that
+# profile's. Not played yet.
+#
+# 1664x936 from 768x432 (46 %) by FSR 4 Lite: what performance-720p draws, shown at 1664x936. With FSR 4 the output size
+# says more about the picture than the render size. A made-up street in motion against 2560x1440, as the Air's screen shows
+# it (PSNR, SSIM, flicker; more, more, less is better), GPU time against performance-720p:
+#   1280x720  from 768x432, 60 %   28.4  0.823  0.0317
+#   1280x720  from 896x504, 70 %   28.8  0.836  0.0304   +3.1 to 3.9 ms
+#   1280x720  from 960x544, 75 %   29.0  0.841  0.0299   +5 to 6
+#   1664x936  from 768x432, 46 %   29.1  0.856  0.0287   +1.9 to 2.1        this one
+#   1664x936  from 832x464, 50 %   29.5  0.867  0.0275   +3.3 to 3.9        WINMAC_RENDER_SCALE=0.50
+#   1664x936  from 992x560, 60 %   30.1  0.885  0.0254   +7.5 to 9.3
+# The times are worked out from ten live sessions, FSR 4 timed alone and the recorded frame's passes at output size. What the
+# title itself works out at the render size (reflections, fog, soft light) is performance-720p's; the interface is sharper.
+WINMAC_OUTPUT=1664x936
+WINMAC_RENDER_SCALE=0.46

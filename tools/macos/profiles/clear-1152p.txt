@@ -1,0 +1,26 @@
+# The clear picture at 2048x1152: `PROFILE=clear-1152p tools/macos/m5-air.sh play`. clear-1080p.txt with another output size;
+# what each line does is told there. Not played yet.
+#
+# 2048x1152 from 1024x576 by FSR 4 Lite, pictures between by AMD Redstone, both worked out at 2048x1152. 13.8 % more points
+# than 1920x1080 from 960x540 at every step, rendered and shown, so more GPU time: where 1080p only just holds 30, this will
+# not. WINMAC_RENDER_SCALE=0.45 WINMAC_UPSCALER_MODE=50% behind `play` renders 918x516, fewer points than 960x540.
+WINMAC_OUTPUT=2048x1152
+WINMAC_RENDER_SCALE=0.50
+WINMAC_UPSCALER_MODE=50%
+WINMAC_METALFX_FG=redstone
+WINMAC_SHARPNESS=50
+WINMAC_SHADOW_DETAIL=1
+WINMAC_METAL_PRESENT_FILTER=cubic
+WINMAC_METAL_PRESENT_FILTER_EXPLICIT=1
+WINMAC_CULL_AREA_FIX=1
+# Corrections that cost the GPU nothing worth naming. Not played.
+# Shadow maps of lamps and headlights: the offset that keeps a wall or road out of its own shadow, as large as the console's.
+# It was a 256th of that, which draws stripes and patches where lamps shine.
+WINMAC_DEPTH16_BIAS=1
+# The estimated light's sample pattern stood still, so the upscaler kept it as dots and patches in rooms and dark corners.
+WINMAC_AMBIENT_NOISE_MOVES=1
+# How much of a reflection what stands around lets through: two samples, the title's own number and its least. `low` wrote 1.
+WINMAC_TITLE_SET=ssro_sample_count=2
+# Textures seen at a slant, such as roads and pavements: 16 samples where the title takes 2 to 16. On an M5 a full screen of six
+# such textures takes 0.42 ms in place of 0.31 at 8 and 0.20 at 4; in play not measured. No memory.
+WINMAC_METAL_ANISO=16

@@ -1,0 +1,10 @@
+# The 0.50 picture: `PROFILE=quality-050 tools/macos/evaluate.sh`. Settings over evaluate.sh's own; its arguments win over
+# these. Take single lines out to weigh them one by one. No shader is translated again for any of them.
+#
+# 960x540 instead of 864x486: 23 % more pixels in every pass of the render size. FSR 4 Lite itself costs the same (2.44 ms
+# against 2.41 on an M5).
+WINMAC_RENDER_SCALE=0.50
+# The textures' level-of-detail bias as the title asks for it: Apple family 10 GPUs had dropped it, so distant surfaces
+# were softer than meant. No memory; on an M5 a layer of six textures over the picture takes 0.35 ms for 0.23 at a bias
+# of -1.0, and 0.55 at -1.5.
+WINMAC_METAL_NATIVE_LOD_BIAS=1

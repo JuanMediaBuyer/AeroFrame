@@ -1,0 +1,256 @@
+msvcrt, ucrtbase: memmove, memcpy, memset and memcmp in NEON on ARM64. Wine has vector code for x86-64 only; a title's own calls of
+VCRUNTIME140.dll's end here, whichever code the title is.
+
+diff -uNr a/dlls/msvcrt/neon_mem.h b/dlls/msvcrt/neon_mem.h
+--- a/dlls/msvcrt/neon_mem.h	1969-12-31 19:00:00
++++ b/dlls/msvcrt/neon_mem.h	2026-12-22 03:53:17
+@@ -0,0 +1,180 @@
++/* memmove, memset and memcmp for ARM64 and ARM64EC in plain NEON: unaligned loads and stores, correct for overlapping
++ * memory, only bytes of the ranges given are read or written (WinMac, tools/macos/arm64ec-mem.c, where
++ * tools/macos/tests/arm64ec-mem.sh checks them). */
++#include <arm_neon.h>
++#include <stddef.h>
++#include <stdint.h>
++
++#define NAME(n) neon_##n
++
++#define LOAD(T, p) ({ T v_; __builtin_memcpy_inline(&v_, (p), sizeof v_); v_; })
++#define STORE(T, p, v) ({ T v_ = (v); __builtin_memcpy_inline((p), &v_, sizeof v_); })
++
++static void *NAME(memmove)(void *dst, const void *src, size_t n)
++{
++    uint8_t *d = dst;
++    const uint8_t *s = src;
++
++    if (n <= 16) {
++        if (n >= 8) {
++            uint64_t a = LOAD(uint64_t, s), b = LOAD(uint64_t, s + n - 8);
++            STORE(uint64_t, d, a);
++            STORE(uint64_t, d + n - 8, b);
++        } else if (n >= 4) {
++            uint32_t a = LOAD(uint32_t, s), b = LOAD(uint32_t, s + n - 4);
++            STORE(uint32_t, d, a);
++            STORE(uint32_t, d + n - 4, b);
++        } else if (n) {
++            uint8_t a = s[0], b = s[n / 2], c = s[n - 1];
++            d[0] = a;
++            d[n / 2] = b;
++            d[n - 1] = c;
++        }
++        return dst;
++    }
++    /* From 17 bytes on: everything that is stored last is read first, so overlap is no matter. */
++    if (n <= 32) {
++        uint8x16_t a = vld1q_u8(s), b = vld1q_u8(s + n - 16);
++        vst1q_u8(d, a);
++        vst1q_u8(d + n - 16, b);
++        return dst;
++    }
++    if (n <= 64) {
++        uint8x16_t a = vld1q_u8(s), b = vld1q_u8(s + 16), y = vld1q_u8(s + n - 32), z = vld1q_u8(s + n - 16);
++        vst1q_u8(d, a);
++        vst1q_u8(d + 16, b);
++        vst1q_u8(d + n - 32, y);
++        vst1q_u8(d + n - 16, z);
++        return dst;
++    }
++    if (n <= 128) {
++        uint8x16_t a = vld1q_u8(s), b = vld1q_u8(s + 16), c = vld1q_u8(s + 32), e = vld1q_u8(s + 48);
++        uint8x16_t w = vld1q_u8(s + n - 64), x = vld1q_u8(s + n - 48), y = vld1q_u8(s + n - 32), z = vld1q_u8(s + n - 16);
++        vst1q_u8(d, a);
++        vst1q_u8(d + 16, b);
++        vst1q_u8(d + 32, c);
++        vst1q_u8(d + 48, e);
++        vst1q_u8(d + n - 64, w);
++        vst1q_u8(d + n - 48, x);
++        vst1q_u8(d + n - 32, y);
++        vst1q_u8(d + n - 16, z);
++        return dst;
++    }
++    if ((size_t)(d - s) >= n) { /* forwards: the destination does not begin inside the source */
++        uint8x16_t w = vld1q_u8(s + n - 64), x = vld1q_u8(s + n - 48), y = vld1q_u8(s + n - 32), z = vld1q_u8(s + n - 16);
++        uint8_t *end = d + n;
++        uint8x16_t head = vld1q_u8(s);
++        size_t skip = 16 - ((uintptr_t)d & 15); /* then the stores are aligned */
++        uint8_t *first = d;
++        d += skip;
++        s += skip;
++        uint8x16x4_t v;
++        /* Large and apart: pairs with the non-temporal hint, a quarter quicker than plain ones on an M5 from 16 KiB on,
++         * as macOS's own copy does it. At least 65 bytes stay for the end below. */
++        if (n >= 16384 && (size_t)(s - d) >= n) {
++            uint8_t *stop = d + ((size_t)(end - d - 65) & ~(size_t)63);
++            vst1q_u8(first, head);
++            __asm__ volatile("1: ldnp q0, q1, [%1]\n ldnp q2, q3, [%1, #32]\n stnp q0, q1, [%0]\n stnp q2, q3, [%0, #32]\n"
++                             " add %0, %0, #64\n add %1, %1, #64\n cmp %0, %2\n b.lo 1b"
++                             : "+r"(d), "+r"(s) : "r"(stop) : "v0", "v1", "v2", "v3", "memory", "cc");
++            head = vld1q_u8(s);
++            first = d;
++        }
++        /* The first of the loop is read before the head is stored: they can overlap when moving down. */
++        v = (uint8x16x4_t){ { vld1q_u8(s), vld1q_u8(s + 16), vld1q_u8(s + 32), vld1q_u8(s + 48) } };
++        vst1q_u8(first, head);
++        while ((size_t)(end - d) > 128) {
++            s += 64;
++            uint8x16x4_t next = { { vld1q_u8(s), vld1q_u8(s + 16), vld1q_u8(s + 32), vld1q_u8(s + 48) } };
++            vst1q_u8(d, v.val[0]);
++            vst1q_u8(d + 16, v.val[1]);
++            vst1q_u8(d + 32, v.val[2]);
++            vst1q_u8(d + 48, v.val[3]);
++            d += 64;
++            v = next;
++        }
++        /* 65 to 128 bytes are left. */
++        vst1q_u8(d, v.val[0]);
++        vst1q_u8(d + 16, v.val[1]);
++        vst1q_u8(d + 32, v.val[2]);
++        vst1q_u8(d + 48, v.val[3]);
++        vst1q_u8(end - 64, w);
++        vst1q_u8(end - 48, x);
++        vst1q_u8(end - 32, y);
++        vst1q_u8(end - 16, z);
++        return dst;
++    }
++    /* backwards */
++    uint8x16_t a = vld1q_u8(s), b = vld1q_u8(s + 16), c = vld1q_u8(s + 32), e = vld1q_u8(s + 48);
++    size_t left = n;
++    while (left > 64) {
++        const uint8_t *p = s + left - 64;
++        uint8x16_t w = vld1q_u8(p), x = vld1q_u8(p + 16), y = vld1q_u8(p + 32), z = vld1q_u8(p + 48);
++        vst1q_u8(d + left - 64, w);
++        vst1q_u8(d + left - 48, x);
++        vst1q_u8(d + left - 32, y);
++        vst1q_u8(d + left - 16, z);
++        left -= 64;
++    }
++    vst1q_u8(d, a);
++    vst1q_u8(d + 16, b);
++    vst1q_u8(d + 32, c);
++    vst1q_u8(d + 48, e);
++    return dst;
++}
++
++static void *NAME(memset)(void *dst, int value, size_t n)
++{
++    uint8_t *d = dst;
++    uint8x16_t v = vdupq_n_u8((uint8_t)value);
++
++    if (n < 16) {
++        uint64_t w = vgetq_lane_u64(vreinterpretq_u64_u8(v), 0);
++        if (n >= 8) {
++            STORE(uint64_t, d, w);
++            STORE(uint64_t, d + n - 8, w);
++        } else if (n >= 4) {
++            STORE(uint32_t, d, (uint32_t)w);
++            STORE(uint32_t, d + n - 4, (uint32_t)w);
++        } else if (n) {
++            d[0] = d[n / 2] = d[n - 1] = (uint8_t)w;
++        }
++        return dst;
++    }
++    uint8_t *last = d + n - 16;
++    if (n > 64) {
++        vst1q_u8(d, v);
++        d += 16 - ((uintptr_t)d & 15);
++        while (last - d >= 48) {
++            vst1q_u8(d, v);
++            vst1q_u8(d + 16, v);
++            vst1q_u8(d + 32, v);
++            vst1q_u8(d + 48, v);
++            d += 64;
++        }
++    }
++    for (; d < last; d += 16) vst1q_u8(d, v);
++    vst1q_u8(last, v);
++    return dst;
++}
++
++static int NAME(memcmp)(const void *left, const void *right, size_t n)
++{
++    const uint8_t *a = left, *b = right;
++
++    while (n >= 64) {
++        uint8x16_t x = veorq_u8(vld1q_u8(a), vld1q_u8(b)), y = veorq_u8(vld1q_u8(a + 16), vld1q_u8(b + 16));
++        uint8x16_t z = veorq_u8(vld1q_u8(a + 32), vld1q_u8(b + 32)), w = veorq_u8(vld1q_u8(a + 48), vld1q_u8(b + 48));
++        if (vmaxvq_u32(vreinterpretq_u32_u8(vorrq_u8(vorrq_u8(x, y), vorrq_u8(z, w))))) break;
++        a += 64;
++        b += 64;
++        n -= 64;
++    }
++    for (; n >= 8; n -= 8, a += 8, b += 8) {
++        uint64_t x = LOAD(uint64_t, a), y = LOAD(uint64_t, b);
++        if (x != y) return __builtin_bswap64(x) < __builtin_bswap64(y) ? -1 : 1;
++    }
++    for (; n; n--, a++, b++)
++        if (*a != *b) return *a < *b ? -1 : 1;
++    return 0;
++}
+diff -uNr a/dlls/msvcrt/string.c b/dlls/msvcrt/string.c
+--- a/dlls/msvcrt/string.c	2026-12-22 03:51:56
++++ b/dlls/msvcrt/string.c	2026-12-22 03:53:17
+@@ -2728,6 +2728,11 @@
+ }
+ #undef I10_OUTPUT_MAX_PREC
+ 
++#if defined(__aarch64__) || defined(__arm64ec__)
++# include "neon_mem.h"
++# define HAVE_NEON_MEM
++#endif
++
+ static inline int memcmp_bytes(const void *ptr1, const void *ptr2, size_t n)
+ {
+     const unsigned char *p1, *p2;
+@@ -2767,6 +2772,9 @@
+  */
+ int __cdecl memcmp(const void *ptr1, const void *ptr2, size_t n)
+ {
++#ifdef HAVE_NEON_MEM
++    return neon_memcmp(ptr1, ptr2, n);
++#else
+     const unsigned char *p1 = ptr1, *p2 = ptr2;
+     size_t align;
+     int result;
+@@ -2784,6 +2792,7 @@
+     n  -= align;
+ 
+     return memcmp_blocks(p1, p2, n);
++#endif
+ }
+ 
+ #if defined(__i386__) || (defined(__x86_64__) && !defined(__arm64ec__))
+@@ -3052,6 +3061,9 @@
+ #endif
+ void * __cdecl memmove(void *dst, const void *src, size_t n)
+ {
++#ifdef HAVE_NEON_MEM
++    return neon_memmove(dst, src, n);
++#else
+ #if defined(__x86_64__) && !defined(__arm64ec__)
+     return sse2_memmove(dst, src, n);
+ #else
+@@ -3152,6 +3164,7 @@
+     }
+     return dst;
+ #endif
++#endif
+ }
+ #undef MERGE
+ 
+@@ -3193,6 +3206,9 @@
+  */
+ void *__cdecl memset(void *dst, int c, size_t n)
+ {
++#ifdef HAVE_NEON_MEM
++    return neon_memset(dst, c, n);
++#else
+     typedef uint64_t DECLSPEC_ALIGN(1) unaligned_ui64;
+     typedef uint32_t DECLSPEC_ALIGN(1) unaligned_ui32;
+     typedef uint16_t DECLSPEC_ALIGN(1) unaligned_ui16;
+@@ -3242,6 +3258,7 @@
+         return dst;
+     }
+     return dst;
++#endif
+ }
+ 
+ /*********************************************************************

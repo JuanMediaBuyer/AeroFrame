@@ -1,0 +1,5 @@
+# The same Mac, picture and world as m5-air-16gb.txt, which is read first, on native ARM64 Wine (docs/macos-arm64.md). Only
+# what names the runtime: every other setting is Rosetta's, so that a session of each compares the runtimes and nothing
+# else. m5-air.sh and evaluate.sh add it with WINMAC_WINE_ARM64=1, never by themselves.
+WINMAC_WINE_ARM64=1
+WINMAC_ARM64_TRANSLATOR=crossarch

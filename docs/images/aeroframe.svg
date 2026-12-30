@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="AeroFrame. Built for the Air. Less hardware. More performance.">
+  <!-- AeroFrame's own mark and banner. Original artwork, GPL-3.0-or-later. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8BD0EE"/><stop offset="1" stop-color="#5B93D0"/></linearGradient></defs>
+  <rect width="1200" height="420" rx="28" fill="#111318"/>
+  <g transform="translate(236 72) scale(1.9)">
+    <polygon points="41,14 59,14 93,86 71,86 50,41 29,86 7,86" fill="url(#g)"/>
+    <polygon points="43.5,70 56.5,70 63.5,86 36.5,86" fill="#fff"/>
+  </g>
+  <g font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif">
+    <text x="458" y="178" font-size="84" font-weight="700" fill="#fff" letter-spacing="1">AEROFRAME</text>
+    <text x="462" y="228" font-size="32" fill="#9AA3AF">Built for the Air.</text>
+    <text x="600" y="352" font-size="26" fill="#9AA3AF" text-anchor="middle">Less hardware. More performance.</text>
+  </g>
+  <rect x="380" y="292" width="440" height="1.5" fill="#2A323D"/>
+</svg>

@@ -1,0 +1,19 @@
+# The fidelity picture: `PROFILE=fidelity-720p tools/macos/m5-air.sh play`, or in front of tools/macos/evaluate.sh. Settings
+# over m5-air-16gb.txt; arguments win over these, and performance-720p stays as it is. Not played yet: what it costs in the
+# city is not known, and by the arithmetic below it does not hold 30 fps there.
+#
+# 1280x720 from 896x504 by FSR 4 Lite: 36 % more pixels than performance-720p's 768x432 in every pass of the render size, so
+# more texture detail, less shimmer. Estimated from the passes of eval-1223-213614 at 2.9 to 5.7 ms of GPU time a frame, over
+# a median of 29 to 32 there; one fixed size, since each change of it stops the picture for a quarter of a second or more.
+# WINMAC_RENDER_SCALE=0.65 is the middle: 1.4 to 2.7 ms.
+WINMAC_OUTPUT=1280x720
+WINMAC_RENDER_SCALE=0.70
+# What the `low` preset took away, back at the level the title itself chose on this console (its settings block, logged
+# before the preset on 20 December): nothing above it. Six parts between commas; take out what you do not want. Density,
+# traffic, grass and object ranges stay as in every profile.
+#   1 sun shadows, their soft edges, shadows of particles    2 reflections: on screen at two samples, mirrors, on water
+#   3 water: surface, light and waves    4 volumetric light and fog    5 decals, relief, deep surfaces, light through leaves
+#   6 the world's detail drawn as far off as the title does, not 70 % of it: things appear earlier, for more draws a frame
+# Left at `low`: global illumination and the lighting level, which the balanced ambient light stands in for.
+# What each part costs is measured in one session: TRIAL=1 PROFILE=fidelity-720p tools/macos/evaluate.sh.
+WINMAC_TITLE_SET=directional_shadow_quality=1+shadow_soft_shadows=2+shadow_particle_shadows=1,ssro_sample_count=2+mirror_quality=2+water_reflection_ssr=1+water_reflection_res_x=512+water_reflection_res_y=256,water_quality=4+water_lighting_quality=2+water_simulation_quality=1+water_surface_wave_sim_quality=1,volumetrics_quality=4,decal_quality=2+deepsurface_quality=2+pom_quality=1+alpha_transmission=2,draw_scale=1

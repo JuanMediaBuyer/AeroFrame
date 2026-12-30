@@ -1,0 +1,178 @@
+AeroFrame, Public Beta 0.1.0
+Copyright (C) 2026 AeroFrame contributors
+https://github.com/JuanMediaBuyer/AeroFrame
+
+AeroFrame is a modified version of WinMac, made by other people than WinMac's
+authors. It was changed from 19 to 30 December 2026: the engine as listed
+below and in docs/m5-air-optimizations.md, and on 30 December 2026 the
+launcher, its icon, the profiles, the names and colours shown, and the guides.
+It is not WinMac's authors' version. Neither they nor any other author named
+here made, reviewed or endorse it.
+
+Contains code from WinMac by sahib453 and the WinMac contributors
+https://github.com/sahib453/WinMac
+
+What follows is WinMac's own notice, kept, with the additions made for this
+version. "WinMac" in it means this modified version where it speaks of
+changes made here.
+
+WinMac
+Copyright (C) 2026 WinMac contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE.
+
+Modified work
+-------------
+WinMac is a modified version of earlier GPL-3.0-or-later compatibility-layer
+projects, combined and changed for Apple Silicon Macs from 2026 onward. The
+copyright of their authors in the parts that come from them is kept; this
+release carries no change to their licence.
+
+Included third-party material
+-----------------------------
+- crates/winmac-shader/src/gfx10/opcodes.rs: opcode table derived from Mesa
+  (MIT licence, notice kept in the file).
+- crates/winmac-formats/src/texture.rs: tiling rules derived from AMD addrlib
+  (MIT licence, notice kept in the file).
+- crates/winmac-formats/src/bcpack/burst.rs: lane loop from fast-bcpack by
+  Sergey Aksenov, a fork of bcpack-rs by Ahmet Dedeler (MIT OR Apache-2.0,
+  notice kept in the file). fast-bcpack itself is a dependency.
+- tools/macos/patches/wineserver-view-tree.patch: a Wine patch written by
+  UwUCammie against Wine 11.22 (LGPL-2.1-or-later, as Wine). The other
+  patches in tools/macos/patches apply to CodeWeavers' CrossOver Wine source
+  and share its licence.
+- crates/winmac-gpu/src/pager.rs, a freed slot's rest: skuza-oss/vodka
+  pull request 4232 by v8816 (GPL-3.0-or-later).
+- crates/winmac-shader/src/emit/water.rs, CUBE_ARRAYS: the programs and
+  offsets found by PandaChanMan, by way of skuza-oss/vodka
+  (GPL-3.0-or-later); the water's and the fog's fixes by way of WinMac pull
+  request 469 by parsajiravand.
+- apps/winmac/src/title_pools.rs (the entry pool's size, the constant heap's
+  and the scene queue's addresses): PengVIn by joshdude and contributors
+  (alien for the scene queue), by way of VIctory Bogdy v3.0.0
+  (GPL-3.0-or-later). apps/winmac/src/title_fixes.rs, the child guard:
+  a fork of larp-frontier by CuddlyBlanket, by way of VIctory Bogdy v3.0.0
+  (GPL-3.0-or-later). metal/letgo.rs: the idea of retirement in bounded
+  steps is VIctory Bogdy's; no code of it.
+- apps/winmac/src/ccd_guard.rs, and the fault that apps/winmac/src/event_pool.rs
+  repairs in its own way: PengVIn (GPL-3.0). tools/macos/fsr4/build.sh,
+  winmac_lights: the weights of its steady.comp.
+- WinMac (GPL-3.0-or-later), from its main branch of 15 to 25 December 2026:
+  crates/winmac-shader/src/emit/bitcode/opt/{logic,need,same,meet,group}.rs
+  and what lowering notes for them, WINMAC_CONSERVATIVE_GRID and its layers
+  (pull request 643), the wire overlay's later form, watch::writable_while,
+  the check of VEX.vvvv in crates/winmac-loader/src/masked.rs, and the error
+  paths of the Metal 4 queue (pull requests 409, 410 and 413).
+- crates/winmac-hle/src/modules/audio/reopen.rs: from Silica 919c839
+  (Copyright 2026 Silica Dev and Silica contributors, a fork of WinMac,
+  GPL-3.0-or-later), changed. The F10 menu's "Object detail distance":
+  the idea is Silica's (6fe11b4); no code of it.
+
+- From Florida Driving Sim by RobinWithoutBatman and contributors, a fork of
+  the same line of projects (GPL-3.0-or-later,
+  https://codeberg.org/RobinWithoutBatman/florida-driving-sim), changed:
+  crates/winmac-shader/src/emit/bitcode/demand.rs (its elim_guarded_selects),
+  crates/winmac-loader/src/null_reads.rs and the title guards in
+  apps/winmac/src/title_fixes.rs (the places and what each needs),
+  crates/winmac-gpu/src/metal/recorders.rs (its gpu_threads.rs), and
+  tools/macos/patches/ntdll-try-leaves-signal-mask.patch (a Wine patch,
+  LGPL-2.1-or-later, as Wine).
+- Contains parts of HybridMac by bobaknabe,
+  https://github.com/TheHandsomeShr3k/HybridMac (GPL-3.0-or-later with
+  additional terms under its section 7; commit 5e62c75 of 27 December 2026):
+  tools/macos/redstone/{amd,clean_text,convert,layout,net_text,picture,
+  picture_text,plan,sums,weights}.py and smoke.sh,
+  tools/metal/bridge/{redstone,redstone-net,redstone-camera,redstone-glue,
+  fg-marks}.h and their tests tools/macos/tests/{redstone-net,
+  redstone-camera}.sh and redstone/convert.py; in tools/macos/metal-bridge.sh the calls to them and the
+  count of FSR 4 frames without a drawable. WinMac changed them on 27
+  December 2026: redstone.h, redstone-net.h, redstone-glue.h, fg-marks.h and
+  those calls, for Metal 4's command queues and WinMac's own order of
+  presenting. They are not the author's version, and HybridMac's author has no
+  part in WinMac. From its commit 679a050c of 28 December 2026: the plan for
+  each size shown in tools/macos/redstone/{layout,net_text,picture,
+  picture_text,plan}.py, smoke.sh, tests/redstone-net.sh, redstone-net.h and
+  redstone-glue.h; WinMac added 2048x1152 and 2304x1296 to layout.py and fitted the two
+  headers to its own on 29 December 2026. From its commits 5ab8757c and 60d298ee of 28 December 2026:
+  tools/metal/bridge/{anti-lag,anti-lag-glue}.h, tools/macos/tests/anti-lag.sh,
+  crates/winmac-gpu/src/anti_lag.rs and their calls. WinMac changed
+  anti-lag-glue.h, the test and the calls on 28 December 2026 for its own way
+  of presenting. From its commit 11ccd1d7 of 30 December 2026 (first 6e656f73, its
+  issue 73): tools/macos/redstone/{coreml,neural,neural_text}.py and
+  neural.sh, tools/metal/bridge/{redstone-neural,redstone-moves,redstone-spare,
+  redstone-deadline}.h, and the reading of the plan's acts in redstone-acts.h.
+  WinMac changed neural.sh and redstone-neural.h on 30 December 2026: a program
+  of its own runs the networks, not a library in the game's process. The idea of
+  WINMAC_SECOND_LODBIAS (crates/winmac-gpu/src/sampler.rs) is from its commit cdd757f1.
+- The size of the steps in WINMAC_METAL_LAZY_STEP_MB is an idea of Silica's
+  ef81c101 (GPL-3.0-or-later), also in pull request 73 of dartersfloss' Hayt.
+- From Silica by Silica01, https://github.com/Silica01/Silica
+  (GPL-3.0-or-later; commits 040e64a6, d9405420, b43c5225 and d47a2b3e of 26
+  to 28 December 2026): the six shaders/replace/*.compute*.hlsl, as they are
+  but for this note and a variable's name, crates/winmac-gpu/src/wind_steps.rs
+  with its calls, the form without dark edges in shader_replace.rs and
+  apps/winmac/build.rs, and the list of programs for WINMAC_HALVES_LDS_ORDER.
+- From Silica, commit 55e821a4 (GPL-3.0-or-later): the reading in
+  tools/metal/bridge/gpu-held.h. Changed on 28 December 2026: it only writes to
+  the log, Silica's shows a notice in the picture.
+- Contains code from WinMac by sahib453 and the WinMac contributors
+  https://github.com/sahib453/WinMac
+  (GPL-3.0-or-later with its credit term; commits of 26 and 27 December 2026,
+  changed here): 2c53126 of pull request 716 (stage_containers in
+  pipeline/metal.rs), 071956e of pull request 682 (mtl4_alias_due_cpass),
+  bc7fbfa (tools/metal/bridge/pass-scan.h and its test), b2de2f2
+  (release-kind.h), ad4acdc (names_target), c96684a (hitch_look), 2dbcbfa
+  (WINMAC_XINPUT_REST) and 782be04 (WINMAC_XMA_QUIET), the last three commits
+  by Petre (kali113).
+  From commits of 26 and 27 December 2026, too, changed here: 76d4a07a by Petre
+  (kali113; pipeline/depth16_bias.rs, WINMAC_DEPTH16_BIAS, a find of earlier
+  GPL-3.0-or-later projects by that commit's words) and 308c9bd1 by sahib453
+  (sun_shadows.rs, WINMAC_FULL_SUN_SHADOWS).
+- From HybridMac by bobaknabe (GPL-3.0-or-later), 30 December 2026: the idea of
+  several Redstone pictures from one run of its networks, and the reading of
+  the screen's refreshes that tools/metal/bridge/redstone-row.h and fg-late.h
+  follow. Written anew here.
+- From WinMac by sahib453 and the WinMac contributors (GPL-3.0-or-later with
+  its credit term), as ViceMac by Dhwaj1108 carries them, changed on 30
+  December 2026: e3e61626 by Petre (kali113; effects_at_source.rs), 99e8ce35
+  (tools/metal/bridge/ir-library.h and its test) and the exponent of
+  tools/metal/bridge/pack-rgb9e5.h.
+- After ViceMac by Dhwaj1108 (GPL-3.0-or-later): the rule of
+  crates/winmac-gpu/src/metal/list_priority.rs, written anew.
+- From Silica (GPL-3.0-or-later), changed on 30 December 2026: ef81c101
+  (crates/winmac-gpu/src/watch/quiet.rs, crates/winmac-gpu/src/pinned.rs), and
+  after 10721664 the step's size to choose in crates/winmac-gpu/src/pager.rs.
+
+Fetched at setup, not included
+------------------------------
+- tools/macos/fetch-arm64-loader.sh downloads the signed native ARM64 Wine
+  loader (wine.app) of the MetalSharp Wine release it names, for the optional
+  native ARM64 setup. The loader is Wine's (LGPL-2.1-or-later); that project's
+  own material is AGPL-3.0. It is used as published, signature included, and
+  is not part of this repository or of WinMac's releases.
+- tools/macos/redstone/install.sh downloads, for the optional AMD Redstone
+  frame generation, amd_fidelityfx_framegeneration_vk.dll of AMD's FidelityFX
+  SDK 2.4.0 (Copyright (C) Advanced Micro Devices, Inc., MIT licence, which is
+  written beside what is taken out of it) and Khronos' SPIRV-Cross
+  (vulkan-sdk-1.4.363.0, Apache-2.0). Neither is part of this repository or of
+  WinMac's releases, nor is anything made from them.
+
+No game files
+-------------
+This repository contains no game executables, data, assets or saves. You need
+your own legally obtained copy. WinMac is not affiliated with, endorsed by or
+sponsored by any game developer, publisher or platform holder. All trademarks
+belong to their owners.
+
+AeroFrame's own artwork
+-----------------------
+The mark, the app icon and docs/images/aeroframe.svg were drawn for AeroFrame
+(tools/macos/launcher/Mark.swift, Icon.swift). They use nothing of the game's,
+of WinMac's or of any other project's artwork.

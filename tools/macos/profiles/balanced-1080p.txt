@@ -1,0 +1,20 @@
+# Between clear-1080p and fidelity-1080p: `PROFILE=balanced-1080p tools/macos/m5-air.sh play`. Played for about ten minutes
+# on 29 December: 24.8 fps, as clear-1080p had the day before (25.3 over 73 minutes).
+# The lines of clear-1080p:
+WINMAC_OUTPUT=1920x1080
+WINMAC_RENDER_SCALE=0.50
+WINMAC_UPSCALER_MODE=50%
+WINMAC_METALFX_FG=redstone
+WINMAC_SHARPNESS=50
+WINMAC_SHADOW_DETAIL=1
+WINMAC_METAL_PRESENT_FILTER=cubic
+WINMAC_METAL_PRESENT_FILTER_EXPLICIT=1
+WINMAC_CULL_AREA_FIX=1
+WINMAC_DEPTH16_BIAS=1
+WINMAC_AMBIENT_NOISE_MOVES=1
+WINMAC_METAL_ANISO=16
+# Of what `low` took away, back at the title's own level on this console: the light's level, soft shadows, materials. Each is an
+# option of the settings menu (F10, "Console ..."): off there takes it out from the next start on, default follows this line.
+# Left out, each by its own option there: fog and particles, water and mirrors, grass distance. Left out as well: the world's
+# detail farther off (F10, "Object detail distance") and WINMAC_FULL_SUN_SHADOWS=1 (0.3 to 0.9 ms upstream on an M5 Pro).
+WINMAC_TITLE_SET=ssro_sample_count=2,lighting_quality=1,shadow_soft_shadows=2+shadow_particle_shadows=1,decal_quality=2+deepsurface_quality=2+alpha_transmission=2+pom_quality=1

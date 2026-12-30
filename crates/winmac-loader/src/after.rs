@@ -1,0 +1,122 @@
+//! Something of ours done right after one call in the title's code returns,
+//! whatever the function called takes and returns.
+//!
+//! The call (`E8 rel32`) is aimed at a stub that names the site and jumps
+//! to a thunk. The thunk keeps the return address aside, puts its own
+//! second half in its place and jumps to the function the title called,
+//! which so runs with the argument registers (rcx, rdx, r8, r9, r10, xmm0
+//! to xmm3) and the stack exactly as the title set them. When it returns, the thunk calls what was asked for, with the
+//! first argument (rcx) the function was called with, and returns to the
+//! title with the function's rax and xmm0. While the function runs, a walk
+//! of the thread's stack is wrong above it: the address it returns to is
+//! no function's.
+
+use std::cell::RefCell;
+use std::sync::Mutex;
+
+use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READ, PAGE_READWRITE, VirtualAlloc, VirtualProtect};
+
+use crate::detour::call_site;
+use crate::detour::DetourError;
+
+/// A site: the function its call named, and what runs after it (with the
+/// call's rcx and the site's cookie).
+#[derive(Clone, Copy)]
+struct Site {
+    callee: usize,
+    after: fn(usize, usize),
+    cookie: usize,
+}
+
+static SITES: Mutex<Vec<Site>> = Mutex::new(Vec::new());
+
+thread_local! {
+    /// The calls under way on this thread: site, return address, rcx.
+    static UNDER_WAY: RefCell<Vec<(usize, usize, usize)>> = const { RefCell::new(Vec::new()) };
+}
+
+extern "C" fn enter(site: usize, back: usize, first: usize) -> usize {
+    UNDER_WAY.with_borrow_mut(|calls| calls.push((site, back, first)));
+    SITES.lock().unwrap_or_else(|e| e.into_inner())[site].callee
+}
+
+extern "C" fn leave() -> usize {
+    let (site, back, first) = UNDER_WAY.with_borrow_mut(|calls| calls.pop()).expect("a call that was entered");
+    let site = SITES.lock().unwrap_or_else(|e| e.into_inner())[site];
+    (site.after)(first, site.cookie);
+    back
+}
+
+crate::x64_routines! {
+    "x64/after.s";
+    routines winmac_after_thunk;
+    calls enter: extern "C" fn(usize, usize, usize) -> usize, leave: extern "C" fn() -> usize;
+}
+
+/// Makes the call at `target` (the bytes `old`, `E8 rel32`) run `after`
+/// when the function it names has returned, with the rcx that function
+/// was called with and `cookie`.
+///
+/// # Safety
+/// `target` is a call instruction of mapped title code with the bytes
+/// `old`; the function it names returns to its caller (no jump out past
+/// it, no exception through it); no title code runs yet.
+pub unsafe fn call_after(target: usize, old: &[u8; 5], after: fn(usize, usize), cookie: usize) -> Result<(), DetourError> {
+    const STUB: usize = 24;
+    let callee = (target + 5).wrapping_add_signed(i32::from_le_bytes([old[1], old[2], old[3], old[4]]) as isize);
+    let site = {
+        let mut sites = SITES.lock().unwrap_or_else(|e| e.into_inner());
+        sites.push(Site { callee, after, cookie });
+        sites.len() - 1
+    };
+    // `mov r11, site; mov rax, thunk; jmp rax`, in a page of its own.
+    let mut code = [0xCCu8; STUB];
+    code[..2].copy_from_slice(&[0x49, 0xBB]);
+    code[2..10].copy_from_slice(&(site as u64).to_le_bytes());
+    code[10..12].copy_from_slice(&[0x48, 0xB8]);
+    code[12..20].copy_from_slice(&(winmac_after_thunk() as u64).to_le_bytes());
+    code[20..22].copy_from_slice(&[0xFF, 0xE0]);
+    // SAFETY: a fresh allocation of ours, written and then made executable;
+    // the call is replaced as `call_site` requires, by contract.
+    unsafe {
+        let stub = VirtualAlloc(std::ptr::null(), STUB, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) as usize;
+        if stub == 0 {
+            return Err(DetourError::NoRoom(target));
+        }
+        std::ptr::copy_nonoverlapping(code.as_ptr(), stub as *mut u8, STUB);
+        let mut was = 0u32;
+        VirtualProtect(stub as *const _, STUB, PAGE_EXECUTE_READ, &mut was);
+        call_site(target, old, stub)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static SEEN: AtomicUsize = AtomicUsize::new(0);
+
+    fn seen(first: usize, cookie: usize) {
+        SEEN.store(first * 100 + cookie, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn what_follows_a_call_runs_after_it_and_the_answer_is_the_functions() {
+        // +0: sub rsp, 0x28; call +0x20; add rsp, 0x28; ret.  +0x20: lea rax, [rcx + rdx*2]; ret.
+        let mut code = [0xCCu8; 0x30];
+        code[..14].copy_from_slice(&[0x48, 0x83, 0xEC, 0x28, 0xE8, 0x17, 0, 0, 0, 0x48, 0x83, 0xC4, 0x28, 0xC3]);
+        code[0x20..0x25].copy_from_slice(&[0x48, 0x8D, 0x04, 0x51, 0xC3]);
+        // SAFETY: a fresh allocation of ours, written and then made executable; nothing runs it yet when it is patched.
+        let f: extern "C" fn(usize, usize) -> usize = unsafe {
+            let at = VirtualAlloc(std::ptr::null(), 0x1000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+            std::ptr::copy_nonoverlapping(code.as_ptr(), at.cast(), code.len());
+            let mut was = 0;
+            VirtualProtect(at, 0x1000, PAGE_EXECUTE_READ, &mut was);
+            call_after(at as usize + 4, &[0xE8, 0x17, 0, 0, 0], seen, 5).unwrap();
+            std::mem::transmute(at)
+        };
+        assert_eq!((f(7, 10), SEEN.load(Ordering::Relaxed)), (27, 705));
+        assert_eq!((f(8, 1), SEEN.load(Ordering::Relaxed)), (10, 805));
+    }
+}

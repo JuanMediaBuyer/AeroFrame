@@ -1,0 +1,16 @@
+# The streamed memory's allocator (crates/winmac-gpu/src/pager.rs) built for this Mac with its Windows and Metal calls
+# standing still, so that its tests run here: in the workspace they are built for Windows only.
+[package]
+name = "pager-native"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+tracing = "0.1"
+windows-sys = { path = "windows-sys" }
+
+[workspace]

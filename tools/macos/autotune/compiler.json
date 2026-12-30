@@ -1,0 +1,88 @@
+{
+ "about": "Compiler flags of the program, trained on the first four and judged on the held ones too. Build each with RUSTFLAGS and --profile diag, one codegen unit.",
+ "workloads": [
+  {
+   "id": "submit",
+   "test": "metal::submit_bench::a_city_frames_submissions",
+   "env": {
+    "SUBMIT_BENCH_BUSY": 2,
+    "SUBMIT_BENCH_FRAMES": 100
+   },
+   "metrics": {
+    "median": "submit bench all: .*?median ([\\d.]+) ms",
+    "P90": "submit bench all: .*?P90 ([\\d.]+)"
+   },
+   "decide": [
+    "median"
+   ],
+   "same": "picture (\\w+)"
+  },
+  {
+   "id": "slots",
+   "test": "descriptor::metal::batches::tests::metal_heap_sync_timing",
+   "env": {
+    "WINMAC_HEAP_LOCKS": 1,
+    "WINMAC_HEAP_SYNC_THREADS": 4
+   },
+   "metrics": {
+    "ns": "slots=\\d+ stride=\\d+ .*?=\\[\\[.*?\\], \\[(.*?)\\]\\]"
+   }
+  },
+  {
+   "id": "packets",
+   "test": "metal::queue::packets::tests::packet_assembly_timing",
+   "metrics": {
+    "ns": "segments=4 fills=\\d+ merge=\\w+ .*?=\\[\\[.*?\\], \\[(.*?)\\]\\]"
+   }
+  },
+  {
+   "id": "upload",
+   "test": "upload_read::tests::upload_read_timing",
+   "metrics": {
+    "us": "->\\s+(\\d+) us"
+   }
+  },
+  {
+   "id": "fast slots",
+   "held": true,
+   "test": "descriptor::metal::fast::tests::timing",
+   "metrics": {
+    "ns": "alone ([\\d.]+)"
+   }
+  },
+  {
+   "id": "page hash",
+   "held": true,
+   "test": "metal::texture::tests::page_hash_throughput",
+   "metrics": {
+    "ms": "page hash: ([\\d.]+..?) "
+   }
+  },
+  {
+   "id": "zero scan",
+   "held": true,
+   "test": "metal::texture::tests::zero_scan_throughput",
+   "metrics": {
+    "ms": "scan ([\\d.]+..?) \\("
+   }
+  }
+ ],
+ "candidates": [
+  {
+   "id": "v2",
+   "exe": "v2"
+  },
+  {
+   "id": "thin",
+   "exe": "thin"
+  },
+  {
+   "id": "pgo",
+   "exe": "pgo"
+  },
+  {
+   "id": "pgo-v2",
+   "exe": "pgo-v2"
+  }
+ ]
+}

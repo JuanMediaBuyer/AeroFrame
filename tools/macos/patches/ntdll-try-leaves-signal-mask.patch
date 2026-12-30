@@ -1,0 +1,80 @@
+ntdll: a caught fault in Unix code leaves the other threads' signal masks alone.
+
+Wine's Unix __TRY is a setjmp, and the way back from a fault a longjmp. On
+macOS these two save and put back the signal mask, with sigprocmask, which
+there sets the mask of every thread of the process. A thread that is waiting
+for its answer from the server holds SIGUSR1 back; when another thread's
+probe of memory faults (a read into a page that is not there), it is let in,
+its handler asks the server a question of its own on the same pipe, takes the
+answer the thread was waiting for, and the thread waits for ever.
+
+_setjmp and _longjmp do not touch the mask. The fault's own way out
+(sigreturn) already puts this thread's back. Elsewhere setjmp behaves like
+this by itself.
+
+tools/macos/tests/wine-signal-mask.sh stops within a second without this.
+
+From Florida Driving Sim's ntdll-unix-try-no-sigmask.patch
+(https://codeberg.org/RobinWithoutBatman/florida-driving-sim). Like Wine,
+under the LGPL 2.1 or later.
+
+diff --git a/include/wine/unixlib.h b/include/wine/unixlib.h
+--- a/include/wine/unixlib.h
++++ b/include/wine/unixlib.h
+@@ -51,19 +51,25 @@
+ 
+ NTSYSAPI void ntdll_set_exception_jmp_buf( jmp_buf jmp );
+ 
++#ifdef __APPLE__
++# define __wine_unix_setjmp(buf) _setjmp(buf)
++#else
++# define __wine_unix_setjmp(buf) setjmp(buf)
++#endif
++
+ #define __TRY \
+     do { jmp_buf __jmp; \
+          int __first = 1; \
+          for (;;) if (!__first) \
+          { \
+              do {
+ 
+ #define __EXCEPT \
+              } while(0); \
+              ntdll_set_exception_jmp_buf( NULL ); \
+              break; \
+          } else { \
+-             if (setjmp( __jmp )) { \
++             if (__wine_unix_setjmp( __jmp )) { \
+                  do {
+ 
+ #define __ENDTRY \
+diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
+--- a/dlls/ntdll/unix/signal_x86_64.c
++++ b/dlls/ntdll/unix/signal_x86_64.c
+@@ -2331,7 +2331,11 @@
+         TRACE_(seh)( "returning to handler\n" );
+         RDI_sig(sigcontext) = (ULONG_PTR)ntdll_get_thread_data()->jmp_buf;
+         RSI_sig(sigcontext) = 1;
++#ifdef __APPLE__
++        RIP_sig(sigcontext) = (ULONG_PTR)_longjmp;
++#else
+         RIP_sig(sigcontext) = (ULONG_PTR)longjmp;
++#endif
+         ntdll_get_thread_data()->jmp_buf = NULL;
+     }
+     else
+diff --git a/dlls/ntdll/unix/signal_arm64.c b/dlls/ntdll/unix/signal_arm64.c
+--- a/dlls/ntdll/unix/signal_arm64.c
++++ b/dlls/ntdll/unix/signal_arm64.c
+@@ -1047,7 +1047,11 @@
+         TRACE( "returning to handler\n" );
+         REGn_sig(0, context) = (ULONG_PTR)ntdll_get_thread_data()->jmp_buf;
+         REGn_sig(1, context) = 1;
++#ifdef __APPLE__
++        PC_sig(context)      = (ULONG_PTR)_longjmp;
++#else
+         PC_sig(context)      = (ULONG_PTR)longjmp;
++#endif
+         ntdll_get_thread_data()->jmp_buf = NULL;
+     }
+     else

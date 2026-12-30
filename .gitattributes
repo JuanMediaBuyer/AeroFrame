@@ -1,0 +1,8 @@
+# The repository is text-only by policy (see docs/asset-policy.md).
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+# Working notes of this checkout, not part of a release.
+CANDIDATE.md export-ignore
+# No licence is stated for them: setup.sh downloads them (docs/THIRD-PARTY.md).
+crates/winmac-formats/src/bcpack-tables.bin export-ignore

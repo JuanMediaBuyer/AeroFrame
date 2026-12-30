@@ -1,0 +1,34 @@
+# The clear picture: `PROFILE=clear-1080p tools/macos/m5-air.sh play`. Settings over m5-air-16gb.txt; arguments win over
+# these, and so does what the settings menu (F10) has saved for Sharpness and Shadow detail. Without PROFILE the picture is
+# the one before. The world is the same: density, distances, traffic, light and detail are that profile's. Not played yet.
+#
+# 1920x1080 from 960x540 by FSR 4 Lite, pictures between by AMD Redstone.
+WINMAC_OUTPUT=1920x1080
+WINMAC_RENDER_SCALE=0.50
+WINMAC_UPSCALER_MODE=50%
+WINMAC_METALFX_FG=redstone
+# Sharpened once a real picture in the copy that follows the upscale: fine contrast 1.15 times, nothing at hard edges. A
+# lower part costs the GPU the same. MetalFX's window filter, which this stands in for, sharpened edges to 1.4 times.
+WINMAC_SHARPNESS=50
+# Dark parts lifted in the draw to the window, of 255: 13 -> 16, 26 -> 31, 51 -> 58, 128 -> 131. Black and white stay. Worked
+# out from the curve: half a stop, for 12 % of the contrast around 76 at most, about what the sharpness above gives fine
+# texture. 2 (medium) is a whole stop for 21 %, which turns towards grey; 3 costs 31 %. In F10 at any time.
+WINMAC_SHADOW_DETAIL=1
+# To the window by the cubic filter whatever the menu has saved: MetalFX sharpens a second time, made pictures too, for
+# 0.67 ms a picture shown against 0.23 (measured from 1280x720 to 2560x1440).
+WINMAC_METAL_PRESENT_FILTER=cubic
+WINMAC_METAL_PRESENT_FILTER_EXPLICIT=1
+# Things at the edge of the full-detail area, such as flowers beside the player, no longer gone for single frames. Not
+# played by itself: WINMAC_CULL_AREA_FIX=0 behind `play` leaves it out.
+WINMAC_CULL_AREA_FIX=1
+# Corrections that cost the GPU nothing worth naming. Not played.
+# Shadow maps of lamps and headlights: the offset that keeps a wall or road out of its own shadow, as large as the console's.
+# It was a 256th of that, which draws stripes and patches where lamps shine.
+WINMAC_DEPTH16_BIAS=1
+# The estimated light's sample pattern stood still, so the upscaler kept it as dots and patches in rooms and dark corners.
+WINMAC_AMBIENT_NOISE_MOVES=1
+# How much of a reflection what stands around lets through: two samples, the title's own number and its least. `low` wrote 1.
+WINMAC_TITLE_SET=ssro_sample_count=2
+# Textures seen at a slant, such as roads and pavements: 16 samples where the title takes 2 to 16. On an M5 a full screen of six
+# such textures takes 0.42 ms in place of 0.31 at 8 and 0.20 at 4; in play not measured. No memory.
+WINMAC_METAL_ANISO=16

@@ -1,0 +1,2 @@
+# <hash of a tree> <hash of the one whose translations it makes, byte for byte>   # what changed, how it was shown (build.rs)
+83bb500e5a25decb 31d675b03d4ea7f7   # the passes NARROW, SOLID, NEED and MEET, off unless named, and the join of a mask with data (12 programs more translate): 19,131 recorded programs translated by both with 95, 0 differ; `translate` of tools/metal/shader-stats (25 December 2026)

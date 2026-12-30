@@ -1,0 +1,142 @@
+# MacBook Air M5, 16 GB: 4 performance and 6 efficiency cores, an 8-core GPU of Apple family 10, one power budget for both.
+# Every start on this Mac runs with it (mac-profile.sh: AeroFrame.app, repro-native.sh, `m5-air.sh play`), and
+# `tools/macos/evaluate.sh` measures it. What each line rests on: optimizations.json. Every line can be taken out or set
+# otherwise by itself; the environment and arguments win. The launcher's own defaults hold for all else, among them the
+# `16gb` set (memory governor, streaming limits), which it picks by the Mac's memory.
+#
+# The picture: 864x486 to 1920x1080 by FSR 4 Lite, no rays, balanced ambient light, no generated frames.
+RAYS=0
+WINMAC_OUTPUT=1920x1080
+WINMAC_RENDER_SCALE=0.45
+WINMAC_UPSCALER_MODE=balanced
+WINMAC_FIDELITYFX_METALFX=temporal
+WINMAC_FSR4=1
+WINMAC_FSR4_MODE=lite
+# FSR 4 or nothing: with its bridge missing or out of date the title is not started, where MetalFX would step in unseen.
+WINMAC_FSR4_STRICT=1
+# Generated frames are a choice: MetalFX or AMD Redstone, by F10 or AeroFrame.app. They cost this GPU 3.7 to 4.5 ms a real
+# frame, and a real frame is shown some 20 ms later. The colour guard over MetalFX's pictures stays off here: in a drawn
+# street of known pictures it cost them 1.7 dB, doubling thin trunks and tearing windows (tools/metal/fg-lab).
+WINMAC_METALFX_FG=0
+WINMAC_METALFX_FG_GUARD=0
+WINMAC_GRAPHICS_PRESET=low
+# The player's wish, for every profile on top of this one: no depth of field, heat haze or motion blur, and textures with all
+# their levels. What F10 has saved for the three does not count at a start (the first two by the switch alone).
+WINMAC_DEPTH_OF_FIELD=0
+WINMAC_HEAT_HAZE=0
+WINMAC_MOTION_BLUR=0
+WINMAC_MOTION_BLUR_EXPLICIT=1
+WINMAC_METAL_TEX_MIP_DROP=0
+WINMAC_AMBIENT=estimate
+WINMAC_AMBIENT_FLOOR=0.40
+WINMAC_SKIP_PROBE_RESOLVE=1
+# The screen probes' final gather writes for that resolve and for its own next frame alone: in two recordings of all GPU
+# work (eval-1222-200455, city and coast) nothing else read a byte of it. 0.77 ms a frame under the profiler. It runs
+# again by itself if a resolve ever does.
+WINMAC_SKIP_FINAL_GATHER=1
+WINMAC_CROWD_DENSITY=0.5
+WINMAC_TRAFFIC_DENSITY=0.5
+WINMAC_DRAW_SCALE=0.7
+# The texture detail the title asks its samplers for (-0.5 and -1.5 levels, for an upscaled picture): dropped until 24
+# December, which left textures softer than it means them. No memory; a full layer of six such textures costs this GPU
+# 0.02 to 0.2 ms more. In play not measured by itself. 0: as before.
+WINMAC_METAL_NATIVE_LOD_BIAS=1
+# The picture is stretched to the window by a smooth filter without halos instead of by repeating pixels, which drew each
+# one as a block of 2x2 at 1280x720. 0.23 ms of GPU time, no memory. nearest: as before.
+WINMAC_METAL_PRESENT_FILTER=cubic
+#
+# Threads. The submit thread before the recording threads: every frame waits for it. At a fixed priority (`critical`)
+# instead of `highest`: 0.36 ms a frame less (95 % 0.01 to 0.71) and 1.67 less at a turn's P95 (0.93 to 2.41) in a session
+# of 77 minutes on this Mac (eval-1222-200455). Four streaming threads.
+WINMAC_METAL_SUBMIT_PRIORITY=critical
+WINMAC_DSTORAGE_WORKERS=4
+WINMAC_DSTORAGE_ZLIB=1
+# Slots of plain buffer views from their records alone: 0.81 ms a frame less in a session of 70 minutes on this Mac
+# (95 % 0.38 to 1.24, eval-1222-154749, the 119 of 224 blocks below the 30 fps cap).
+WINMAC_METAL_FAST_BUFFERS=1
+# The threads that mirror descriptor slots share no lock for it: 0.87 ms a frame less (95 % 0.44 to 1.29) and 1.19 less at
+# a turn's P95 (0.32 to 2.07) over 155 blocks of eval-1223-130234 (46 minutes, 1280x720); none of 1,000 shufflings of the
+# turns did as well, and the gain is there at every load: 0.23 at the 30 fps cap, 1.49 in blocks of 48 ms and more.
+WINMAC_METAL_LEAN_SYNC=1
+# Unused textures are looked for a sixty-fourth at a time, not all in one frame of 15. That frame was 8.2 ms longer than
+# the mean in eval-1223-213614 and more than a quarter of all frames over 100 ms. In turns (eval-1223-174030) a first form
+# of this took 1.26 ms off the step from frame to frame (p 0.001) and 3.6 off P99 (p 0.035), the mean the same; this one
+# does a sixth of the work of the whole passes (0.40 to 0.065 ms a present offline, P95 5.6 to 0.2). 0: as before.
+WINMAC_METAL_EVICT_WALK=1
+#
+# Memory. Streamed blocks take the pages they were asked for: 573 MB less committed at like loads of streaming (95 % 478 to
+# 661), five hours in two sessions without a fault. The translated code of shaders idle for two minutes is given back:
+# 263 MiB kept before, 0 in 276 minutes.
+WINMAC_PAGER_PACKED=1
+WINMAC_DXIL_IDLE_S=120
+#
+# Metal 4 for submission and compilation, with the one barrier the exposure histogram needs.
+WINMAC_METAL4_CMD=1
+WINMAC_METAL_MTL4_COMPILER=1
+# The freezes of 4 s: in every one with times in its log (four, 21 and 23 December) the main queue stood behind the display
+# queue, which waited for it, until that wait ran out. With this the display queue gets a picture once it is made, so
+# neither waits for the other. Outside the title the freeze did not come in 247,000 frames, so that it is gone is for
+# play to show. 0: as before.
+WINMAC_MTL4_DISPLAY_HOLD=1
+WINMAC_METAL_BARRIER_AFTER_PIPES=d511f57ab09c0a90
+#
+# Shader translation: shorter forms with the same bits, checked on this GPU (tools/metal/msc-probes/f16-rne.sh).
+WINMAC_METAL_F16_RNE=1
+WINMAC_F16_LEAN=1
+WINMAC_NATIVE_F16=1
+WINMAC_FAST_MATH=1
+WINMAC_FAST_FLUSH=1
+WINMAC_SHORT_MINMAX=1
+# 3167: also without old register values nothing reads and without waits of a thread group nothing needs; the same
+# results in all of the title's programs (offline), 4.6 % fewer instructions in the costly ones. 95: without them.
+# 32095: also 16-bit floats and whole numbers as this GPU has them, without integer code around them, and no check that
+# cannot fail. Measured on the recorded frame of 25 December: the far trees' shadows take 0.6 ms less. 3167: as before.
+WINMAC_SHADER_CLEAN_PASSES=32095
+# The layer's guard against endless loops ends a pixel without dropping it, where the program itself never drops one: a
+# program that can is left out of the GPU's hidden-surface removal. 1,047 programs, 5 % less GPU time where they lie over
+# each other, no pixel different (offline). 0: as before.
+WINMAC_SHADER_SOLID=1
+WINMAC_ATOMIC_NATIVE=1
+# Five compute programs written by hand in place of their translations (from Silica, shaders/replace/README.md): 0.87 ms a
+# frame for 1.63 on an M5 while driving, by its measurement; not measured here. Two mend a fault of the translation: random
+# wrong values in the grid of the picture's brightness, and old light of the probes that is never let go. Empty: as before.
+WINMAC_SHADER_REPLACE=117143a278e9a631,488b12f581b37bfc,577248728544d74b,8cb27ccf2d50c606,fd46520032208bed
+# Four programs of 64 lanes that share group memory wait for the lanes of the other half before they read what those
+# wrote. No GPU time (Silica). Empty: as before.
+WINMAC_HALVES_LDS_ORDER=9809b8d965b04935,a2f1004f8d6d7aad,bdf438d5731d36cc,fd46520032208bed
+WINMAC_METAL_AMBIENT_CACHED_GROUPS=1
+WINMAC_METAL_AMBIENT_HOLD_DEPTH=1
+WINMAC_METAL_AMBIENT_TREE=1
+WINMAC_METAL_AMBIENT_PACK=1
+WINMAC_METAL_AMBIENT_LEAN=1
+#
+# With depth of field and heat haze off, the title leaves their passes out itself: before, it recorded them and the GPU ran
+# them with empty shaders. The same picture (from WinMac upstream, e3e61626). 0: as before.
+WINMAC_EFFECTS_AT_SOURCE=1
+# Metal reads a shader's library from its cache file instead of from a copy in memory: 9 MiB for 245 in a test of 1,000
+# libraries. The same programs (from WinMac upstream, 99e8ce35). 0: as before.
+WINMAC_LEAN_SHADERS=1
+#
+# Measured and not here, B (on) minus A (off), ms a frame with the 95 % interval. In the session of 70 minutes:
+#   WINMAC_METAL_HEAP_EARLY       +1.06  +0.18 to +1.94   slower: it takes a fifth of a core
+#   WINMAC_METAL_HELPER_PRIORITY  -0.02  -0.45 to +0.41
+#   WINMAC_MTL4_DRY_SPLIT         -0.11  -1.28 to +1.06
+#   WINMAC_METAL_BARRIER_TRACK    +0.57  -1.38 to +2.52   (GPU +0.42, -0.70 to +1.53)
+#   WINMAC_FENCE_WAIT             -1.09  -5.03 to +2.85   four blocks: nothing told
+#   WINMAC_RECORD_LIMIT=5         +0.52  -0.10 to +1.15
+# In that of 77 minutes:
+#   WINMAC_RECORD_LIMIT=5         +0.09  -0.85 to +1.03   again nothing, and its slow frames no shorter this time: dropped
+#   WINMAC_METAL_REAP_IDLE        -0.23  -0.74 to +0.27   the longest release 3.9 ms shorter (2.0 to 5.7), frames not shown
+#   WINMAC_METAL_EVICT_WALK       -0.16  -0.88 to +0.56
+#
+# In that of 28 minutes (eval-1223-110941, without its 72 s of generated frames):
+#   WINMAC_METAL_REAP_IDLE        -0.34  p 0.57           twice nothing told: dropped
+#   WINMAC_METAL_EVICT_WALK       +0.34  p 0.73           by the mean; what it does shows in the steps (above)
+#   WINMAC_SKIP_FINAL_GATHER      -0.37  p 0.08           stays on above for what it is: work nobody reads
+#
+# In that of 46 minutes (eval-1223-130234, 1280x720):
+#   WINMAC_METAL_UPLOAD_AHEAD     +0.34  -0.25 to +0.93   P95 +1.12; +0.75 and +0.67 in the slow blocks, which it was
+#                                 for. In the 28 minutes before it had been -0.77: both together about -0.10, +-0.45. Off.
+# In the 30 minutes of eval-1223-213614 (276 in all, 1280x720):
+#   WINMAC_ARENA_AHEAD            -0.17  -1.36 to +1.02   P95 +0.33, frames over 60 ms the same: nothing told
+#   WINMAC_DSTORAGE_NOCACHE       -0.29  -0.99 to +0.42   P95 -0.08: nothing told

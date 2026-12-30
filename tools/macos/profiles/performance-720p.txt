@@ -1,0 +1,11 @@
+# The performance picture: `PROFILE=performance-720p tools/macos/m5-air.sh play`, or in front of tools/macos/evaluate.sh.
+# Settings over m5-air-16gb.txt, which stays as it is; arguments win over these. The world is the same: density,
+# distances, traffic and detail are that profile's.
+#
+# 1280x720 from 768x432 by FSR 4 Lite (the port runs its 1080 graph on the smaller picture). 44 % of the output's pixels
+# and 80 % of the render size's; the first start translates some shaders again for the new size.
+# Played twice: 28 minutes (eval-1223-110941) at 26.9 real fps, GPU 31.4 ms, P95 53.6 ms; and 46 with more driving through
+# the dense city (eval-1223-130234) at 25.4, GPU 32.1, P95 61.1, its slowest minute 16 to 18. No freeze over a second, no
+# GPU error. The two pictures have not been compared in one session, so how much of a gain it is over 1920x1080 is not known.
+WINMAC_OUTPUT=1280x720
+WINMAC_RENDER_SCALE=0.60
