@@ -116,6 +116,10 @@ WINMAC_EFFECTS_AT_SOURCE=1
 # Metal reads a shader's library from its cache file instead of from a copy in memory: 9 MiB for 245 in a test of 1,000
 # libraries. The same programs (from WinMac upstream, 99e8ce35). 0: as before.
 WINMAC_LEAN_SHADERS=1
+# The reflections of metal and other opaque surfaces start black each frame. The shading of what their rays hit is left out
+# here (WINMAC_RAY_SKIP), and such a texel kept what an earlier frame had left there: spots of other colours on gold and
+# chrome that stay at their place on the screen. One clear of a small image, no pass. Not played yet. 0: as before.
+WINMAC_METAL_REFLECT_CLEAR=1
 #
 # Measured and not here, B (on) minus A (off), ms a frame with the 95 % interval. In the session of 70 minutes:
 #   WINMAC_METAL_HEAP_EARLY       +1.06  +0.18 to +1.94   slower: it takes a fifth of a core

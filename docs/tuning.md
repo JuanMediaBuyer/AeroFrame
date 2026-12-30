@@ -201,6 +201,14 @@ the reused direction buffer before the screen probes evaluate ray requests.
 Both reflection outputs remain enabled. Look for `Metal initialized probe
 ray directions` in the log. Omit the switch for a control run.
 
+### Spots of other colours on metal
+
+`WINMAC_METAL_REFLECT_CLEAR=1` (off by default; on in the M5 Air profile). With `WINMAC_RAY_SKIP=resolve` the shading of
+what the reflections' rays hit is left out, and nothing else clears the image it goes to: such a texel kept what an
+earlier frame had left there, seen as patches of colour on gold and chrome that stay at their place on the screen. The
+image now starts black once a frame, and `WINMAC_AMBIENT_REFLECT_FLOOR` gives those texels their share of the light
+around. Look for `WINMAC_METAL_REFLECT_CLEAR` in the log. Not played yet.
+
 ### M4 Max Series X ray-tracing preset (`WINMAC_SET=m4max-seriesx`)
 
 **Applies to:** Apple family 9 (measured on M4 Max, 36 GB, macOS 27.2.1 only). Other Apple Silicon families are unchanged unless opted in; `WINMAC_METAL_BOUNDS=0` and `WINMAC_METAL_IR_YIELD=0` are gated on Apple GPU families 9 and 10 (`1009`/`1010`) while keeping Apple 9's LOD-bias and sample-NaN-to-zero compatibility flags (`0x6be`), leaving bounds checks and default IR flags/yield on for families 7 and 8 (M1/M2).

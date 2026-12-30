@@ -80,6 +80,7 @@ minus off, and do not add up to one another. `tools/macos/tests/optimizations.sh
 | **fg-guard-off**: MetalFX's made pictures without the colour guard | `WINMAC_METALFX_FG_GUARD=0` | a choice of picture. Against true pictures between: 24.8 dB with it, 26.5 without. It doubled thin trunks and tore the windows of cars | A drawn street, not the title. Only with frame generation by MetalFX | 63677c8 | WINMAC_METALFX_FG_GUARD=1 |
 | **fsr4-history**: FSR 4 keeps its history over a picture that found no drawable | none (built in) | a fault mended or a safeguard. From HybridMac 1a9e032: such a picture was not counted, so the next one began without a history, coarse for some frames | `fsr4-inline` | 63677c8 | none: a fault |
 | **effects-at-source**: Depth of field and heat haze left out by the title | `WINMAC_EFFECTS_AT_SOURCE=1` | a fault mended or a safeguard. WinMac upstream e3e61626. With both effects off the title records none of their passes; before, the GPU ran them with empty shaders. The bytes at the place were compared with this executable's; the time saved is not measured | Only with the expected bytes | dbc96b1 | WINMAC_EFFECTS_AT_SOURCE=0 |
+| **reflect-clear**: Reflections of opaque surfaces start black each frame | `WINMAC_METAL_REFLECT_CLEAR=1` | measured outside the game only. A correction of the picture, not a gain. Four recordings of who writes what in play: nothing clears the image, and the programs that fill the texels of rays that hit are left out, so those keep an earlier frame's | Not played | none | WINMAC_METAL_REFLECT_CLEAR=0 |
 | **lean-libraries**: Shader libraries read from their cache files | `WINMAC_LEAN_SHADERS=1` | measured outside the game only. WinMac upstream 99e8ce35. 1,000 libraries: 9 MiB in memory for 245, the same programs (tests/lean-libraries.sh) | none | dbc96b1 | WINMAC_LEAN_SHADERS=0 |
 | **pack-rgb9e5**: The upscaled picture packed with an exact exponent | none (built in) | measured outside the game only. From WinMac upstream: the exponent from the number's bits, no logarithm and no correction after it. Right in 16.7 million of 16.7 million colours (tests/pack-rgb9e5.sh) | none | dbc96b1 | the commit |
 
@@ -179,7 +180,7 @@ minus off, and do not add up to one another. `tools/macos/tests/optimizations.sh
 
 ## On the native ARM64 runtime
 
-All 73 accepted changes are in both runtimes. 61 are the same code, built for each. The others:
+All 74 accepted changes are in both runtimes. 62 are the same code, built for each. The others:
 
 | Change | With `WINMAC_WINE_ARM64=1` |
 |---|---|

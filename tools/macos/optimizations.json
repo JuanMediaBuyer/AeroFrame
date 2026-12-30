@@ -2743,6 +2743,27 @@
    "arm64": "same"
   },
   {
+   "id": "reflect-clear",
+   "title": "Reflections of opaque surfaces start black each frame",
+   "status": "on",
+   "commit": [],
+   "set": {
+    "WINMAC_METAL_REFLECT_CLEAR": "1"
+   },
+   "from": "profile",
+   "proof": "offline",
+   "evidence": "A correction of the picture, not a gain. Four recordings of who writes what in play: nothing clears the image, and the programs that fill the texels of rays that hit are left out, so those keep an earlier frame's",
+   "limits": "Not played",
+   "code": [
+    [
+     "crates/winmac-gpu/src/list/metal.rs",
+     "WINMAC_METAL_REFLECT_CLEAR"
+    ]
+   ],
+   "back": "WINMAC_METAL_REFLECT_CLEAR=0",
+   "arm64": "same"
+  },
+  {
    "id": "lean-libraries",
    "title": "Shader libraries read from their cache files",
    "status": "on",

@@ -1048,6 +1048,13 @@ pub(crate) fn ray_pass_is_left_out(this: This, b: bool) -> bool {
     } && !builder::runs()
 }
 
+/// Whether the title pipeline shades what a reflection's ray hit and is left out for it (mac:
+/// `crate::list::metal`'s `begin_reflections`).
+#[cfg(windows)]
+pub(crate) fn is_ray_resolve(this: This) -> bool {
+    !this.is_null() && pipeline(this).ray_pass & crate::ray_skip::parts_at(false) & crate::ray_skip::RESOLVE != 0
+}
+
 /// What the title pipeline's programs are to the ambient stand-in
 /// ([`crate::ambient`]): bits, 0 for nothing.
 #[cfg(windows)]

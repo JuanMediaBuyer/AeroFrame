@@ -399,6 +399,8 @@ pub(crate) struct Recording {
     pipeline: usize,
     /// Where the list is in a row of the wind's steps (`crate::wind_steps`).
     wind_row: crate::wind_steps::Row,
+    /// The reflections of this list have something in every texel: [`Recording::begin_reflections`].
+    reflections_begun: bool,
     /// Graphics (0) and compute (1) root arguments.
     roots: [Vec<Root>; 2],
     /// The view and sampler heaps.
@@ -466,6 +468,7 @@ impl Default for Recording {
             current: Segment::default(),
             arg_fixes: ArgFixes::default(),
             wind_row: Default::default(),
+            reflections_begun: false,
             pipeline: 0,
             roots: [Vec::new(), Vec::new()],
             heaps: [0; 2],
@@ -1885,6 +1888,59 @@ impl Recording {
         LOGGED.call_once(|| tracing::info!(size, "Metal initialized probe ray directions before evaluation"));
     }
 
+    /// mac (`WINMAC_METAL_REFLECT_CLEAR=1`; off unless set): the half-size image of the opaque surfaces' reflections starts
+    /// black where the shading of the rays' hits is left out (`WINMAC_RAY_SKIP=resolve`).
+    ///
+    /// Three kinds of programs fill it, each its own texels: `CS_RaytracingResolve` those whose ray hit something,
+    /// `CS_RayMiss` and `CS_ResolveScreenSpace` the others. Nothing clears it. With the first left out, a ray that finds
+    /// something in a structure nobody built leaves its texel as an earlier frame had it, for as long as it does: spots of
+    /// other colours on metal that stay at their place on the screen while the camera moves (play of 30 December 2026;
+    /// who writes what: four recordings of `WINMAC_METAL_LINEAGE`). Black is no light, and the least a reflection
+    /// holds (`WINMAC_AMBIENT_REFLECT_FLOOR`) then stands in for it.
+    ///
+    /// Called where a dispatch is left out. The first such one with the image comes ahead of all that is written to it, in
+    /// the same list. Water and glass have images of their own, begun by `CS_DeferredFallbacks*_SkyProbe` in the list that
+    /// goes on with them: those keep what that wrote.
+    fn begin_reflections(&mut self) {
+        use crate::descriptor::View;
+        use crate::metal::format::{self, mtl};
+        use crate::metal::texture::kind;
+        use winmac_shader::native::ResourceType;
+        if self.reflections_begun || !reflect_clear() || !crate::pipeline::is_ray_resolve(self.pipeline as This) {
+            return;
+        }
+        let Some(p) = crate::pipeline::metal_pipeline(self.pipeline as This).filter(|p| p.compute) else { return };
+        let Some(t) = p.stages.first().and_then(|(shader, _)| shader.translated()) else { return };
+        // The one image it writes; most of these programs write buffers of the probes instead.
+        let found = t.used.iter().filter(|u| u.kind == ResourceType::Uav && u.root == RootType::Table).find_map(|u| {
+            let Some(&Root::Table(table)) = self.roots[1].get(usize::from(u.slot)) else { return None };
+            let pin = crate::descriptor::view(table + u64::from(u.table_offset_dwords) * 4)?;
+            let placed = crate::descriptor::host::placed_texture(&pin);
+            let &View::Unordered(image, ..) = placed.as_ref().unwrap_or(&pin) else { return None };
+            if image == 0 || crate::resource::buffer_bytes(image as This).is_some() {
+                return None;
+            }
+            let t = crate::metal::texture::texture(image as This)?;
+            (t.format == mtl::RG11B10_FLOAT && t.kind == kind::TWO && t.mips == 1 && format::shader_writable(t.format)).then_some((image as This, t))
+        });
+        let Some((image, t)) = found else { return };
+        let Some(view) = t.view((t.format, kind::TWO, 0, 1, 0, 1, 0)) else { return };
+        self.flush_clears_for(image);
+        self.end_pass();
+        crate::metal::texture::note_unordered(&t);
+        self.note("clear", || (vec![], vec![crate::resource::told(image)]));
+        let stream = &mut self.current.stream;
+        stream.barrier();
+        stream.clear_uav(1, view.handle, 0, u64::from(t.width) | (u64::from(t.height) << 32), 1, [0; 4]);
+        stream.barrier();
+        static LOGGED: std::sync::Once = std::sync::Once::new();
+        LOGGED.call_once(|| {
+            tracing::info!(width = t.width, height = t.height, "WINMAC_METAL_REFLECT_CLEAR: the opaque reflections start black where the shading of ray hits is left out");
+        });
+        self.current.keep.push(t);
+        self.reflections_begun = true;
+    }
+
     /// Runs `WINMAC_AMBIENT=estimate` passes on Metal right after matching
     /// compute dispatches (matching `draw::State::ambient`).
     fn ambient(&mut self, p: &crate::pipeline::metal::MetalPipeline) {
@@ -1951,10 +2007,12 @@ impl Recording {
                 crate::ambient_estimate::metal_hold_cloth(s, k, cloth);
             }
         } else if role & crate::ambient_estimate::MARKS_WATER_REFLECTIONS != 0 {
+            self.reflections_begun = true;
             if let Some(reflections) = image(ResourceType::Uav, crate::ambient_estimate::REFLECT_FALLBACK) {
                 crate::ambient_estimate::mark_water_reflections(reflections);
             }
         } else if role & crate::ambient_estimate::MARKS_ALPHA_REFLECTIONS != 0 {
+            self.reflections_begun = true;
             if let Some(reflections) = image(ResourceType::Uav, crate::ambient_estimate::REFLECT_FALLBACK) {
                 crate::ambient_estimate::mark_alpha_reflections(reflections);
             }
@@ -2617,6 +2675,12 @@ impl Recording {
     }
 }
 
+/// `WINMAC_METAL_REFLECT_CLEAR=1` ([`Recording::begin_reflections`]). Read once.
+fn reflect_clear() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WINMAC_METAL_REFLECT_CLEAR").is_ok_and(|v| v.trim() == "1"))
+}
+
 /// Whether a dispatch with title pipeline `pipeline` is held back, as the
 /// D3D12 path holds it (`State::execute_indirect`, `State::dispatch`): the
 /// acceleration-structure builder's in a frame it does not run whole
@@ -2929,6 +2993,7 @@ fn dispatch_with(this: This, asked: [u32; 3], flags: u32) {
     with(this, |r| {
         r.pipeline = crate::pipeline::whole_sun(r.pipeline as This) as usize;
         if held_back(r.pipeline as This) {
+            r.begin_reflections();
             r.note_left_out();
             return;
         }
@@ -4289,6 +4354,7 @@ impl Recording {
             self.pipeline = crate::pipeline::whole_sun(self.pipeline as This) as usize;
         }
         if kind == 2 && held_back(self.pipeline as This) {
+            self.begin_reflections();
             self.note_left_out();
             return true;
         }
