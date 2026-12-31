@@ -20,6 +20,7 @@ LC_ALL=C grep -Eoh 'WINMAC_[A-Z0-9_]+|WINEMSYNC' \
     tools/macos/sets/16gb.txt docs/{tuning,macos,macos-arm64}.md winmac.example.toml |
     LC_ALL=C sort -u > "$bundle/Resources/switches.txt"
 cp LICENSE NOTICE "$bundle/Resources/"
+mkdir "$bundle/Resources/icons"; cp docs/images/{paypal,ko-fi}.svg "$bundle/Resources/icons/"
 cp "$src/Info.plist" "$bundle/"
 plutil -replace CFBundleShortVersionString -string "$version" "$bundle/Info.plist"
 plutil -replace AeroFrameEngine -string "$engine" "$bundle/Info.plist"

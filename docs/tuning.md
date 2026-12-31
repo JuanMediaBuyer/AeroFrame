@@ -207,7 +207,7 @@ ray directions` in the log. Omit the switch for a control run.
 what the reflections' rays hit is left out, and nothing else clears the image it goes to: such a texel kept what an
 earlier frame had left there, seen as patches of colour on gold and chrome that stay at their place on the screen. The
 image now starts black once a frame, and `WINMAC_AMBIENT_REFLECT_FLOOR` gives those texels their share of the light
-around. Look for `WINMAC_METAL_REFLECT_CLEAR` in the log. Not played yet.
+around. Look for `WINMAC_METAL_REFLECT_CLEAR` in the log. In use in play since 31 December 2026; its cost in play is not measured.
 
 ### Noise on metal, old patches on asphalt and walls, no reflections of the scene
 
@@ -220,7 +220,7 @@ ray was traced. With the switch, the distance and the roughness are written by t
 own camera constants, and the reflections, the cloth's light and two more images start empty. It is two small compute
 passes and four clears, 0.10 ms a frame at 883x497 on an M5 Air, measured by itself. Look for `WINMAC_METAL_RESOLVE_IMAGES` in the log: `kept=true` means the distance is
 written; the line comes again whenever that turns. What rough surfaces would reflect of the probes' light is still not made; `WINMAC_SKIP_PROBE_RESOLVE=0`
-dispatches the original resolve and gather, at their cost. Not played yet.
+dispatches the original resolve and gather, at their cost. In use in play since 31 December 2026; its cost in play is not measured.
 
 ### Light that goes when the sky leaves the picture
 
@@ -232,7 +232,7 @@ half a minute) and with how much of what is in the picture changes, and are drop
 what is in the picture, as the title scales all light with its exposure. What a surface gets then
 depends on the way it faces: the least light of `WINMAC_AMBIENT_FLOOR` too, between 0.6 and 1.6 of it and the same on
 average, and what `WINMAC_AMBIENT_REFLECT_FLOOR` gives a rough surface. 0.05 to 0.17 ms a frame at 884x498 on an M5 Air,
-offscreen. Not played yet.
+offscreen. In use in play since 31 December 2026; its cost in play is not measured.
 
 ### Sunlight that turns to shade as you come near
 
@@ -241,7 +241,7 @@ title traces rays for the sun's shadows. Nothing builds the structures those ray
 stood in full sun until the maps reached it. With the switch each such pixel looks for what stands between it and the sun
 in the depth buffer, 70 m far. What is not on the screen shades nothing, so some shadows still come late. 0.08 ms a frame
 at 884x498 on an M5 Air, offscreen, in place of the title's pass. `done=true` in the line `WINMAC_DISTANT_SUN` of the log
-means it runs. Not played yet.
+means it runs. In use in play since 31 December 2026; its cost in play is not measured.
 
 ### M4 Max Series X ray-tracing preset (`WINMAC_SET=m4max-seriesx`)
 

@@ -13,6 +13,7 @@ The release is source text and an app built from `tools/macos/launcher`. It hold
 | fast-bcpack's lane loop (`crates/winmac-formats/src/bcpack/burst.rs`) | MIT OR Apache-2.0, notice in the file |
 | Patches for Wine (`tools/macos/patches`) | LGPL-2.1-or-later, as Wine |
 | AeroFrame's name mark, icon and banner | original, GPL-3.0-or-later |
+| The PayPal and Ko-fi marks on the donation buttons (`docs/images/{paypal,ko-fi}.svg`), drawn by [Simple Icons](https://github.com/simple-icons/simple-icons) | the drawings: CC0-1.0. The marks are trademarks of PayPal and Ko-fi, shown only to name the service a button opens; neither endorses AeroFrame |
 
 ## Fetched or built on your Mac, not in the release
 

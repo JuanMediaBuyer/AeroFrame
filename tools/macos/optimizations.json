@@ -492,7 +492,7 @@
    "needs": [
     "clean-3167"
    ],
-   "limits": "Part of the shader cache's key: prepares the shaders once more, beside the ones there are. 31839 is the same without the rounding (about half the gain, the same picture bit for bit). Not played yet",
+   "limits": "Part of the shader cache's key: prepares the shaders once more, beside the ones there are. 31839 is the same without the rounding (about half the gain, the same picture bit for bit). On in the play of 31 December, its own effect not compared there",
    "code": [
     [
      "crates/winmac-shader/src/emit/bitcode/opt/limits.rs",
@@ -583,7 +583,7 @@
    ],
    "back": "WINMAC_METAL_HEAP_COMPACT=0",
    "arm64": "same",
-   "limits": "Not played"
+   "limits": "On in the play of 31 December, its own effect not compared there"
   },
   {
    "id": "staging-fit",
@@ -603,7 +603,7 @@
     ]
    ],
    "back": "WINMAC_METAL_STAGING_FIT=0",
-   "limits": "Not played yet. What it saves in play is in the log line \"metal staging memory\"",
+   "limits": "On in the play of 31 December, its own effect not compared there. What it saves in play is in the log line \"metal staging memory\"",
    "arm64": "same",
    "proof": "offline",
    "from": "profile"
@@ -638,7 +638,7 @@
    "from": "profile",
    "proof": "offline",
    "evidence": "From Silica (040e64a6, d47a2b3e): value by value the translation's results but for rounding and two of its faults, 1.63 to 0.87 ms a frame on an M5 while driving. Here: each fits the interface of the title's program; the caches made before stay good",
-   "limits": "The times are Silica's, on another M5. Not played here. Not with rays",
+   "limits": "The times are Silica's, on another M5. On in the play of 31 December, its own effect not compared there. Not with rays",
    "code": [
     [
      "crates/winmac-gpu/src/shader_replace.rs",
@@ -661,7 +661,7 @@
    "from": "profile",
    "proof": "offline",
    "evidence": "From Silica (b43c5225): 79 to 149 of the brightness grid's 7,680 values were wrong at random, none since, at the same GPU time; the other three find a tile's smallest and largest value",
-   "limits": "Found and tested by Silica. Not played here",
+   "limits": "Found and tested by Silica. On in the play of 31 December, its own effect not compared there",
    "back": "WINMAC_HALVES_LDS_ORDER=",
    "arm64": "same"
   },
@@ -1273,7 +1273,7 @@
    },
    "from": "by hand",
    "proof": "correctness",
-   "evidence": "From PengVIn: in 32-bit ones they jump by up to some 700 units with the upscaler's jitter, and things at the area's edge can be gone for a frame. Places compared with 1.0.2.1; not played",
+   "evidence": "From PengVIn: in 32-bit ones they jump by up to some 700 units with the upscaler's jitter, and things at the area's edge can be gone for a frame. Places compared with 1.0.2.1; on in the play of 31 December, its own effect not compared there",
    "limits": "Title 1.0.2.1 only",
    "back": "WINMAC_CULL_AREA_FIX=0",
    "arm64": "same"
@@ -1488,7 +1488,7 @@
    "from": "by hand",
    "proof": "offline",
    "evidence": "In the copy that follows FSR 4 anyway, once a real picture, not fed back. tests/picture-look.sh: fine contrast 1.07, 1.15, 1.25, 1.39 times at 25 to 100 %, a hard edge 0.11 % at most, the same at any exposure",
-   "limits": "Not played. Four more reads a pixel at 1920x1080: its GPU time not measured. What shimmers is sharpened too",
+   "limits": "On in the play of 31 December, its own effect not compared there. Four more reads a pixel at 1920x1080: its GPU time not measured. What shimmers is sharpened too",
    "code": [
     [
      "tools/metal/bridge/picture-look.h",
@@ -1515,7 +1515,7 @@
    "from": "by hand",
    "proof": "offline",
    "evidence": "In the draw to the window, real and made pictures alike. tests/picture-look.sh, low, of 255: 0, 13, 26, 51, 128, 255 become 0, 16, 31, 58, 131, 255; order and hue stay. Contrast lost at most, by the curve: 12 % low, 21 % medium, 31 % high",
-   "limits": "Not played. The title's interface is in the same picture where it has no plane of its own",
+   "limits": "On in the play of 31 December, its own effect not compared there. The title's interface is in the same picture where it has no plane of its own",
    "code": [
     [
      "tools/metal/bridge/layer-hud.h",
@@ -1563,7 +1563,7 @@
    },
    "from": "profiles/clear-1080p.txt",
    "proof": "correctness",
-   "evidence": "Upstream 76d4a07a. The offset was a 256th of the console's or less, as 32-bit float depth stands in for 16 bits. By Direct3D's rule for float depth now the console's from 0.5 to 1. No GPU work. Not played",
+   "evidence": "Upstream 76d4a07a. The offset was a 256th of the console's or less, as 32-bit float depth stands in for 16 bits. By Direct3D's rule for float depth now the console's from 0.5 to 1. No GPU work. On in the play of 31 December, its own effect not compared there",
    "limits": "Halves with each halving of the depth below 0.5",
    "back": "WINMAC_DEPTH16_BIAS=0",
    "arm64": "same"
@@ -1612,7 +1612,7 @@
    },
    "from": "profiles/balanced-1080p.txt",
    "proof": "none",
-   "evidence": "The title's own values, from the log of air-1228-212645. What the three groups cost is not measured; not played",
+   "evidence": "The title's own values, from the log of air-1228-212645. What the three groups cost is not measured; on in the play of 31 December, its own effect not compared there",
    "back": "PROFILE=clear-1080p, or each group off in F10",
    "arm64": "same"
   },
@@ -1633,7 +1633,7 @@
    "from": "profiles/city-1080p.txt",
    "proof": "none",
    "evidence": "For windows under 20 fps in aeroframe-session-5B7F586F. The render scale: 2 to 2.6 ms of GPU time by the rule of 25 to 32 ms a megapixel, not measured; sessions at 48 and 50 % did not tell the two apart. The others: redstone-neural and lazy-step. Light, shadows and materials stay balanced-1080p's: over six sessions, at a like number of slots, they took 0.35 ms of GPU time a frame by regression (at 60,000 to 75,000 slots 40.4 and 40.5 ms without, 40.4 and 40.9 with). list-priority: the chip waited 5 to 13 ms a picture for the title in those stretches (the anti-lag lines)",
-   "limits": "Not played",
+   "limits": "Played on 30 and 31 December, 175 and 71 minutes: 27.1 and 26.8 native fps; not compared with balanced-1080p in turns",
    "needs": [
     "fsr4-inline",
     "upload-near",
@@ -1836,7 +1836,7 @@
    "from": "profile",
    "proof": "offline",
    "evidence": "128 streams of the title: 1.18 times zlib-rs under Rosetta, 1.17 natively; inflating was 6.6 % of the busy CPU time in eval-1223-213614. On since 30 December for the full processor of aeroframe-session-5B7F586F (8.9 cores, 14 threads ready with none)",
-   "limits": "Not played. Streaming threads only: about a hundredth of the processor by that share, no frame time shown",
+   "limits": "On in the play of 31 December, its own effect not compared there. Streaming threads only: about a hundredth of the processor by that share, no frame time shown",
    "code": [
     [
      "crates/winmac-hle/src/modules/dstorage_whole.rs",
@@ -1905,7 +1905,7 @@
    },
    "from": "profile",
    "proof": "offline",
-   "evidence": "A first form in turns on 23 December: the step from frame to frame -1.26 ms (p 0.001), P99 -3.6 (p 0.035), the mean +0.37 (p 0.13). This form: 0.40 to 0.065 ms a present offline, P95 5.6 to 0.2; not played yet",
+   "evidence": "A first form in turns on 23 December: the step from frame to frame -1.26 ms (p 0.001), P99 -3.6 (p 0.035), the mean +0.37 (p 0.13). This form: 0.40 to 0.065 ms a present offline, P95 5.6 to 0.2; on in the play of 31 December, its own effect not compared there",
    "limits": "evaluate.sh takes turns with it",
    "back": "WINMAC_METAL_EVICT_WALK=0",
    "arm64": "same"
@@ -1925,7 +1925,7 @@
    "proof": "offline",
    "evidence": "Taken up again on 30 December for a load it had not met: aeroframe-session-5B7F586F, 3 % of its windows at the 30 fps cap, 8.9 cores busy and 15 threads ready with none. In windows under 20 fps the submitting thread waited 5.5 ms a frame for 3.2 ms of reading, and a frame was 1.3 ms longer for each ms of uploads. New: one helper for each further 512 KiB in place of seven, and a level above 768 KiB is no longer cut into four bands for the global pool, which had the submitting thread asleep all the same: with 24 threads busy 1.08 to 0.06 ms for 1 MiB (P95 5.00 to 0.13) and 1.03 to 0.23 for 4 MiB (P95 4.73 to 0.36). OFFLINE. Rejected before by air-1226-201104, 1664x936, turns inside one session: -0.07 ms a frame (95 % -0.38 to +0.25), P95 -0.33 (-0.97 to +0.31). It does take 0.83 ms a frame off the upload, 1.26 while streaming, and the frame does not follow: that wait is not on the critical path. Offline with 14 threads busy: P95 2.1 to 0.56 ms, mean 0.68 to 0.40. Offline with the streaming stretches of air-1226-161515 as the load (0.4 to 3.8 MiB, 23 threads busy, two runs): P99 1.1 to 6.0 ms to 0.05 to 0.41, mean 0.21 to 0.66 to 0.05 to 0.33. In that session the submitting thread slept 1.6 ms a frame for helpers in such stretches, 2.8 in the worst third",
    "back": "WINMAC_METAL_UPLOAD_NEAR=0",
-   "limits": "Not played in this form. What a frame gains is not measured. The form before, looked at again by load: with 10 threads or more ready and no core its 181 pairs of turns gave +0.31 ms a frame (95 % -0.21 to +0.82), with 7 to 10 -0.40 (-0.77 to -0.06). So the 1.3 ms a ms of uploads above is what goes together, not what follows",
+   "limits": "On in the play of 31 December, its own effect not compared there in this form. What a frame gains is not measured. The form before, looked at again by load: with 10 threads or more ready and no core its 181 pairs of turns gave +0.31 ms a frame (95 % -0.21 to +0.82), with 7 to 10 -0.40 (-0.77 to -0.06). So the 1.3 ms a ms of uploads above is what goes together, not what follows",
    "code": [
     [
      "crates/winmac-gpu/src/metal/texture/near.rs",
@@ -2406,7 +2406,7 @@
    "from": "by hand",
    "proof": "offline",
    "evidence": "AMD's ML Frame Generation 4.0.2, integrated by HybridMac (bobaknabe, GPL-3.0-or-later), here on Metal 4. 27.0 dB, 3.5 % far off; just uncovered places 9.8 % for MetalFX's 15.1; cars going by 1.0 dB worse, wires 0.6. 4.1 to 4.5 ms of GPU time, 86 MiB",
-   "limits": "Not played. Needs its folder once (tools/macos/redstone/install.sh); without it no pictures are made (RS off)",
+   "limits": "On in the play of 31 December, its own effect not compared there. Needs its folder once (tools/macos/redstone/install.sh); without it no pictures are made (RS off)",
    "needs": [
     "display-hold",
     "fg-late"
@@ -2788,7 +2788,7 @@
    "from": "by hand",
    "proof": "none",
    "evidence": "After Silica ef81c101 and Hayt #73, which gives 684 MiB for an M5 Air of 16 GB. Here 39 to 40 steps of 32 MiB, 1.2 to 1.3 GiB, stood wired in the sessions of 29 December: the most it can save",
-   "limits": "Not played. More buffers get a second GPU address, which the M5 reads old values between but for WINMAC_MTL4_ALIAS_VISIBILITY=1 (on)",
+   "limits": "On in the play of 31 December, its own effect not compared there. More buffers get a second GPU address, which the M5 reads old values between but for WINMAC_MTL4_ALIAS_VISIBILITY=1 (on)",
    "code": [
     [
      "crates/winmac-gpu/src/metal/memory.rs",
@@ -2832,7 +2832,7 @@
    "from": "profile",
    "proof": "offline",
    "evidence": "A correction of the picture, not a gain. Four recordings of who writes what in play: nothing clears the image, and the programs that fill the texels of rays that hit are left out, so those keep an earlier frame's",
-   "limits": "Not played",
+   "limits": "On in the play of 31 December, its own effect not compared there",
    "code": [
     [
      "crates/winmac-gpu/src/list/metal.rs",
@@ -2853,7 +2853,7 @@
    "from": "profile",
    "proof": "offline",
    "evidence": "A correction of the picture. In a recording of a street the previous frame's depth has seven readers (reflections on the screen, their filter, the contact shade) and one writer, which is left out; the programs refuse history and reflections without it. Offscreen every pixel of the depth is the title's to 0.12 %. Until 31 December it began the images and did not keep the depth in play (kept=false, camera=None in air-1231-000511): the title gives its camera as a plain buffer's view, not a constant buffer's; both are read now, and the log says whenever that turns",
-   "limits": "Not played with the depth kept: what the reflections cost with their history valid is not known. Two small passes and four clears: 0.10 ms of GPU a frame at 883x497, measured offscreen by itself",
+   "limits": "Played with the depth kept on 31 December; what the reflections cost with their history valid is not measured. Two small passes and four clears: 0.10 ms of GPU a frame at 883x497, measured offscreen by itself",
    "code": [
     [
      "crates/winmac-gpu/src/resolve_images.rs",
@@ -2874,7 +2874,7 @@
    "from": "profiles/light-1080p.txt",
    "proof": "offline",
    "evidence": "The recordings of 31 December, 12.44: tilting the camera from a sunset down to the beach turns sand, person and far trees dark and cold. The estimate averaged only what the screen shows. Offscreen, the same sand with the sky out of the picture: 47 % of its light and 54 % of its warmth without, 87 % and 93 % with",
-   "limits": "Not played. 0.034 ms a frame for the pass, 0.004 to 0.012 in the gather and raise, up to 0.12 in the reflections' pass where no pixel reflects anything (884x498, offscreen). What was never on the screen is not known",
+   "limits": "On in the play of 31 December, its own effect not compared there. 0.034 ms a frame for the pass, 0.004 to 0.012 in the gather and raise, up to 0.12 in the reflections' pass where no pixel reflects anything (884x498, offscreen). What was never on the screen is not known",
    "code": [
     [
      "crates/winmac-gpu/src/ambient_estimate.rs",
@@ -2895,7 +2895,7 @@
    "from": "profiles/light-1080p.txt",
    "proof": "offline",
    "evidence": "The recordings of 31 December, 12.34 to 12.37: trees and road in the sun from afar turn dark at a fixed distance. CS_ShadowRenderTiledCascadesCB fades its last map to full sun and multiplies by an image CS_RTDistantShadowTrace32_Tiled traces; nothing builds what it traces here, so every ray misses. Offscreen a wall 120 m away shades the ground before it, open ground stays lit",
-   "limits": "Not played. 0.078 ms a frame with every pixel past the maps (884x498, offscreen), less the title's pass it replaces (not measured). What stands off the screen shades nothing",
+   "limits": "On in the play of 31 December, its own effect not compared there. 0.078 ms a frame with every pixel past the maps (884x498, offscreen), less the title's pass it replaces (not measured). What stands off the screen shades nothing",
    "code": [
     [
      "crates/winmac-gpu/src/distant_sun.rs",
@@ -2916,7 +2916,7 @@
    "from": "profiles/light-1080p.txt",
    "proof": "none",
    "evidence": "city-1080p with ambient-world, distant-sun and reflections as bright as the light around",
-   "limits": "Not played",
+   "limits": "Played 36 minutes on 31 December: 25.5 native fps, against 26.8 for city-1080p in another drive, so what it costs in play is not known",
    "back": "PROFILE=city-1080p",
    "arm64": "same"
   },
@@ -2931,7 +2931,7 @@
    "from": "profile",
    "proof": "offline",
    "evidence": "The play of 30 December: six frames of 107 to 178 ms, each when the title let go of its streamed textures and asked for the same again, about 25,000 exchanges in one submission. Offscreen 17,000 such handles leave nothing for it, 0.49 ms to 0.01",
-   "limits": "Not played. In play the same work took 77 to 146 ms, most of it page faults, so what is left of a spike is not known",
+   "limits": "On in the play of 31 December, its own effect not compared there. In play the same work took 77 to 146 ms, most of it page faults, so what is left of a spike is not known",
    "code": [
     [
      "crates/winmac-gpu/src/metal/mipcard.rs",
@@ -3023,7 +3023,7 @@
    "from": "by hand",
    "proof": "none",
    "evidence": "After ViceMac, whose 22.4 to 27.0 frames a second compare two different sessions",
-   "limits": "Not played. In no profile but city-1080p until play shows a gain; `sides:10` compares within one session",
+   "limits": "On in the play of 31 December, its own effect not compared there. In no profile but city-1080p until play shows a gain; `sides:10` compares within one session",
    "code": [
     [
      "crates/winmac-gpu/src/metal/list_priority.rs",

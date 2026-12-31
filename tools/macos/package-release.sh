@@ -28,8 +28,8 @@ ditto -x -k "$zip" unpacked
     codesign --verify --strict --deep AeroFrame.app
     lipo AeroFrame.app/Contents/MacOS/AeroFrame -verify_arch arm64
     for f in setup.sh tools/macos/repro-native.sh 'Build Launcher.command'; do test -x "$f" || no "$f cannot be run"; done
-    for f in LICENSE NOTICE README.md CHANGELOG.md 'START HERE.txt' VERSION aeroframe-links.json Cargo.lock .cargo/config.toml \
-        docs/{THIRD-PARTY,TROUBLESHOOTING,KNOWN-LIMITATIONS}.md AeroFrame.app/Contents/Resources/{LICENSE,NOTICE,AeroFrame.icns}; do
+    for f in LICENSE NOTICE README.md CHANGELOG.md RELEASE-NOTES.md 'START HERE.txt' VERSION aeroframe-links.json Cargo.lock .cargo/config.toml \
+        docs/{THIRD-PARTY,TROUBLESHOOTING,KNOWN-LIMITATIONS}.md AeroFrame.app/Contents/Resources/{LICENSE,NOTICE,AeroFrame.icns,icons/paypal.svg,icons/ko-fi.svg}; do
         test -s "$f" || no "$f is missing"
     done
     for f in target winmac.toml bench-logs .git CANDIDATE.md crates/winmac-formats/src/bcpack-tables.bin; do test ! -e "$f" || no "$f must not be in a release"; done

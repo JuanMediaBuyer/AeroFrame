@@ -22,6 +22,23 @@ struct Mark: View {
     }
 }
 
+/// A donation platform's mark in the colour around it; a heart where there is none.
+struct PlatformIcon: View {
+    var url: URL
+    var size: CGFloat = 16
+    static func image(_ url: URL) -> NSImage? {
+        guard let name = Links.icon(url), let file = Bundle.main.url(forResource: name, withExtension: "svg", subdirectory: "icons"),
+              let image = NSImage(contentsOf: file) else { return nil }
+        image.isTemplate = true
+        return image
+    }
+    var body: some View {
+        Group {
+            if let image = Self.image(url) { Image(nsImage: image).resizable().scaledToFit() } else { Image(systemName: "heart.fill") }
+        }.frame(width: size, height: size).accessibilityHidden(true)
+    }
+}
+
 struct Panel<Content: View>: View {
     @ViewBuilder var content: () -> Content
     var body: some View {

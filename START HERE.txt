@@ -50,5 +50,7 @@ longer want them.
 
 Project: https://github.com/JuanMediaBuyer/AeroFrame
 Problems and feedback: https://github.com/JuanMediaBuyer/AeroFrame/issues
-Support AeroFrame: https://ko-fi.com/juanmediabuyer
+Support AeroFrame (optional):
+  https://paypal.me/JuanMediabuyer
+  https://ko-fi.com/juanmediabuyer
 More: README.md, docs/TROUBLESHOOTING.md, docs/KNOWN-LIMITATIONS.md

@@ -4,6 +4,7 @@
   "issues": "https://github.com/JuanMediaBuyer/AeroFrame/issues",
   "releases": "https://github.com/JuanMediaBuyer/AeroFrame/releases",
   "donate": [
-    { "name": "Support AeroFrame", "url": "https://ko-fi.com/juanmediabuyer" }
+    { "name": "PayPal", "url": "https://paypal.me/JuanMediabuyer" },
+    { "name": "Ko-fi", "url": "https://ko-fi.com/juanmediabuyer" }
   ]
 }

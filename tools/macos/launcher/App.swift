@@ -138,14 +138,14 @@ struct Launcher: View {
                 }.buttonStyle(.plain).foregroundStyle(on ? accent : .white.opacity(0.74))
             }
             Spacer()
-            if let give = links.donations.first {
-                Link(destination: give.url) {
+            if !links.donations.isEmpty {
+                Button { page = .support } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "heart.fill").font(.system(size: 12))
-                        Text(give.name).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text("Support AeroFrame").font(.system(size: 12.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     }.foregroundStyle(ink).frame(maxWidth: .infinity).frame(height: 36)
                         .background(accent, in: RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
-                }.buttonStyle(.plain).help("Opens " + give.url.absoluteString).padding(.bottom, 10)
+                }.buttonStyle(.plain).padding(.bottom, 10)
             }
             Text(Brand.tagline).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 13)
             Text(Brand.release).font(.caption2).foregroundStyle(.tertiary).padding(.horizontal, 13)
@@ -206,7 +206,7 @@ struct Launcher: View {
                 if fit != .validated { note(fitText.2) }
             }
             heading("Game profile")
-            HStack(spacing: 12) { ForEach(GameProfile.allCases, id: \.self, content: card) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) { ForEach(GameProfile.allCases, id: \.self, content: card) }
             if s.profile.mac != nil {
                 note(s.settings.look.evidence)
             } else {
@@ -489,13 +489,16 @@ struct Launcher: View {
                 HStack(alignment: .top, spacing: 16) {
                     Image(systemName: "heart.fill").font(.system(size: 24)).foregroundStyle(accent)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Support development").font(.system(size: 18, weight: .semibold))
-                        note("AeroFrame is free, and every feature stays free. If it helps you, a donation helps its maintainer keep testing and improving it. Giving is voluntary and unlocks nothing. It goes to AeroFrame’s maintainer, not to the authors of the projects it is built on.")
+                        Text("Support AeroFrame").font(.system(size: 18, weight: .semibold))
+                        note("AeroFrame is free. If you enjoy the project, consider supporting its continued development.")
                         HStack(spacing: 12) {
                             ForEach(links.donations, id: \.url) { item in
-                                Link(destination: item.url) { Label(item.name, systemImage: "heart.fill") }.buttonStyle(Primary()).help(item.url.absoluteString)
+                                Link(destination: item.url) { HStack(spacing: 9) { PlatformIcon(url: item.url); Text(item.name) } }
+                                    .buttonStyle(Primary()).help("Opens \(item.url.absoluteString) in your browser")
                             }
                         }.padding(.top, 4)
+                        Text("Donations are optional, unlock nothing, and go to AeroFrame’s maintainer, not to the authors of the projects it is built on.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

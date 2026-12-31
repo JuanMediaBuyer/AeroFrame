@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What AeroFrame.app shares and what its profiles ask for, on made-up logs: tools/macos/tests/launcher.sh runs it.
+import AppKit
 import Foundation
 
 @main
@@ -76,14 +77,18 @@ struct ReportTests {
             precondition(!env.keys.contains { $0.contains("FPS_LIMIT") || $0.contains("FPS_CAP") || $0.contains("MAX_FPS") })
         }
         precondition(Set(GameProfile.allCases.map(\.file)).count == GameProfile.allCases.count && Settings().look == .balanced)
+        let light = Set(lines[.light]!.filter { lines[.city]![$0.key] != $0.value }.keys)
+        precondition(light == ["WINMAC_AMBIENT_WORLD", "WINMAC_DISTANT_SUN", "WINMAC_AMBIENT_REFLECT"], "\(light)")
         // The city's: Balanced's picture from a little less, and the Neural Engine only where it is prepared.
         precondition(lines[.city]!["WINMAC_TITLE_SET"] == lines[.balanced]!["WINMAC_TITLE_SET"] && lines[.balanced]!["WINMAC_REDSTONE_NEURAL"] == nil)
         for ready in [false, true] {
             Settings.plan = LaunchPlan(tuned: true, fsrInstalled: true, fsrNative: true, redstoneInstalled: true, neuralReady: ready, lines: lines)
             s = Settings()
-            s.look = .city
+            for look in [GameProfile.city, .light] {
+            s.look = look
             let said = Dictionary(uniqueKeysWithValues: s.summary)
             precondition(said["Render scale"] == "46%" && said["Frame generation"] == "AMD Redstone 2× · " + (ready ? "Neural Engine" : "GPU") && s.changedPicture.isEmpty)
+            }
         }
         s = Settings()
         func row(_ name: String) -> String { s.summary.first { $0.0 == name }!.1 }
@@ -155,7 +160,13 @@ struct ReportTests {
         precondition(links.issuesURL?.absoluteString == "https://example.com/a/b/issues" && links.donations.count == 1 && links.donations[0].name == "Donate")
         let own = Links.read(root), github = "https://github.com/JuanMediaBuyer/AeroFrame"
         precondition(own.githubURL?.absoluteString == github && own.issuesURL?.absoluteString == github + "/issues" && own.releasesURL?.absoluteString == github + "/releases")
-        precondition(own.donations.count == 1 && own.donations[0].name == "Support AeroFrame" && own.donations[0].url.absoluteString == "https://ko-fi.com/juanmediabuyer")
+        precondition(own.donations.map(\.name) == ["PayPal", "Ko-fi"]
+            && own.donations.map(\.url.absoluteString) == ["https://paypal.me/JuanMediabuyer", "https://ko-fi.com/juanmediabuyer"])
+        for item in own.donations {
+            let icon = root.appendingPathComponent("docs/images/\(Links.icon(item.url)!).svg")
+            precondition(NSImage(contentsOf: icon)?.isValid == true, item.name)
+        }
+        precondition(Links.icon(URL(string: "https://paypal.me.example.com/x")!) == nil)
         print("links passed")
     }
 

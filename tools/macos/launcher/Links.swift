@@ -28,6 +28,15 @@ struct Links: Decodable {
         (donate ?? []).compactMap { item in Self.web(item.url).map { (item.name.isEmpty ? "Donate" : item.name, $0) } }
     }
 
+    /// The platform's own mark, in Resources/icons (from Simple Icons, CC0), where there is one for the address.
+    static func icon(_ url: URL) -> String? {
+        switch url.host()?.lowercased() {
+        case "paypal.me", "www.paypal.me", "paypal.com", "www.paypal.com": "paypal"
+        case "ko-fi.com", "www.ko-fi.com": "ko-fi"
+        default: nil
+        }
+    }
+
     static func read(_ root: URL) -> Links {
         (try? JSONDecoder().decode(Links.self, from: Data(contentsOf: root.appendingPathComponent(file)))) ?? Links()
     }

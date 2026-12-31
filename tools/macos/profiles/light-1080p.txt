@@ -1,5 +1,5 @@
-# City Performance with the light put right: `PROFILE=light-1080p tools/macos/m5-air.sh play`. Not played yet: city-1080p stays as it was
-# played on 31 December (26.7 fps), so that the two can be told apart. The lines of city-1080p, explained there:
+# City Performance with the light put right: `PROFILE=light-1080p tools/macos/m5-air.sh play`. Played on 31 December for
+# 36 minutes: 25.5 native fps. city-1080p stays as it was played (26.8 in another drive), so that the two can be told apart. The lines of city-1080p, explained there:
 WINMAC_OUTPUT=1920x1080
 WINMAC_METALFX_FG=redstone
 WINMAC_SHARPNESS=50

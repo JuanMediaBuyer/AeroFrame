@@ -1,6 +1,7 @@
 # City Performance: `PROFILE=city-1080p tools/macos/m5-air.sh play`. For driving through dense traffic, where balanced-1080p
 # fell to 16 to 20 fps on 30 December. Density, draw distance, textures, light, shadows and materials are those of
-# balanced-1080p, which stays as it is. Not played yet.
+# balanced-1080p, which stays as it is. Played on 30 and 31 December,
+# 175 and 71 minutes: 27 native fps.
 #
 # Over six sessions, at a like number of things in view, the light, shadows and materials of balanced-1080p took the graphics
 # chip 0.35 ms a frame (by regression, not in turns). So they are kept: taking them out would show and gain next to nothing.

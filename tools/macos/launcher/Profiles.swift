@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The four game profiles, and what they stand for on this Mac. On the M5 Air with 16 GB each is a file of
+// The five game profiles, and what they stand for on this Mac. On the M5 Air with 16 GB each is a file of
 // tools/macos/profiles over m5-air-16gb.txt, which the launch scripts apply; on any other Mac a few cautious choices.
 import Foundation
 
 enum GameProfile: String, CaseIterable, Codable {
-    case balanced, city, performance, fidelity
+    case balanced, city, light, performance, fidelity
 
-    var title: String { self == .city ? "City Performance" : rawValue.capitalized }
+    var title: String { self == .city ? "City Performance" : self == .light ? "Natural Light" : rawValue.capitalized }
     var tag: String {
         switch self {
-        case .balanced: "Recommended"
-        case .city: "For dense traffic"
+        case .balanced: "Default, sharper"
+        case .city: "Fastest at 1080p"
+        case .light: "City, better light"
         case .performance: "Higher FPS"
         case .fidelity: "Better visuals"
         }
@@ -19,6 +20,7 @@ enum GameProfile: String, CaseIterable, Codable {
         switch self {
         case .balanced: "circle.lefthalf.filled"
         case .city: "building.2"
+        case .light: "sun.horizon"
         case .performance: "gauge.with.dots.needle.67percent"
         case .fidelity: "sparkles"
         }
@@ -28,6 +30,7 @@ enum GameProfile: String, CaseIterable, Codable {
         switch self {
         case .balanced: "balanced-1080p"
         case .city: "city-1080p"
+        case .light: "light-1080p"
         case .performance: "performance-720p"
         case .fidelity: "fidelity-1080p"
         }
@@ -36,13 +39,14 @@ enum GameProfile: String, CaseIterable, Codable {
     /// What is known of it on the Mac it was made for: from kept logs of played sessions, not from estimates.
     var evidence: String {
         switch self {
-        case .balanced: "Played for about ten minutes on a MacBook Air M5: 25 native FPS, 45 displayed with AMD Redstone. A lighter version of it held the same for 73 minutes."
-        case .city: "Experimental: Balanced for driving through dense traffic, with a slightly softer picture, Redstone on the Neural Engine and less memory held. Same crowds, traffic, light and textures. Not played yet."
+        case .balanced: "Played for 37 minutes on a MacBook Air M5: 24 native FPS with AMD Redstone, and under 20 in the densest streets. The default."
+        case .city: "Played for four hours in two sessions on a MacBook Air M5: 27 native FPS, 51 to 53 displayed with AMD Redstone. A slightly softer picture than Balanced, with the same crowds, traffic and textures."
+        case .light: "City Performance with corrected lighting: warm light stays when the sky leaves the picture, and distant things keep their shadows. Played for 36 minutes on a MacBook Air M5: 25 native FPS, 50 displayed with AMD Redstone."
         case .performance: "Played for 74 minutes on a MacBook Air M5 without frame generation: 25 to 27 native FPS, with a softer picture. AMD Redstone needs 1920 × 1080 or more, so frame generation is off here unless you choose MetalFX."
         case .fidelity: "Experimental: more light, shadow, water and grass detail. Not played yet, so expect fewer native FPS than Balanced."
         }
     }
-    var tested: Bool { self != .fidelity && self != .city }
+    var tested: Bool { self != .fidelity }
 
     /// On a Mac without measured settings. Frame generation and ray tracing wait to be chosen.
     var cautious: [String: String] {
