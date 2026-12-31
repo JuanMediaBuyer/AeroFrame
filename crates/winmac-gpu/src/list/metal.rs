@@ -1988,6 +1988,41 @@ impl Recording {
                 self.current.notes.push(note_line(&format!("X\t{what}"), &reads, &writes));
             }
         }
+        // What a resolve that is not dispatched leaves for other passes besides the light, before the estimate's own.
+        if role & crate::ambient::RESOLVES != 0 && probe_resolve_left_out() && crate::resolve_images::on() {
+            use crate::resolve_images as left;
+            let (srv, uav) = (ResourceType::Srv, ResourceType::Uav);
+            let mut empty: Vec<This> = left::EMPTY.iter().filter_map(|&at| image(uav, at)).collect();
+            empty.dedup();
+            let past = image(uav, left::PAST_DEPTH).zip(image(srv, left::DEPTH));
+            let (surface, flags) = (image(srv, left::SURFACE), image(uav, left::PAST_FLAGS));
+            let camera = || {
+                let Some(Root::Table(table)) = self.roots[1].get(usize::from(left::CAMERA.0)) else { return None };
+                let pin = crate::descriptor::view(table + u64::from(left::CAMERA.1) * 4)?;
+                let &View::Constant(at, bytes) = &*pin else { return None };
+                let mut held = [0u8; 64];
+                (bytes as usize >= held.len() && crate::host::read_into(at as *const u8, &mut held)).then_some(())?;
+                left::camera(&held)
+            };
+            let camera = camera();
+            // The caller has flushed the pending clears and ended the pass, as before a dispatch.
+            if crate::metal::lineage::noting() {
+                let told = |all: &[This]| all.iter().map(|&t| crate::resource::told(t)).collect::<Vec<_>>();
+                self.current.notes.push(note_line("X\tclear", &[], &told(&empty)));
+                if let (Some((to, from)), Some(_)) = (past, camera) {
+                    self.current.notes.push(note_line("X\tresolve past", &told(&[from]), &told(&[to])));
+                }
+            }
+            let (s, k) = (&mut self.current.stream, &mut self.current.keep);
+            s.barrier();
+            let cleared = empty.iter().filter(|&&i| left::empty(s, k, i)).count();
+            let kept = past.zip(camera).is_some_and(|((to, from), camera)| left::keep_past(s, k, camera, from, surface, to, flags));
+            s.barrier();
+            static LOGGED: std::sync::Once = std::sync::Once::new();
+            LOGGED.call_once(|| {
+                tracing::info!(cleared, kept, ?camera, "WINMAC_METAL_RESOLVE_IMAGES: the left-out resolve's other images are begun, and its depth and roughness kept for the next frame");
+            });
+        }
         let s = &mut self.current.stream;
         let k = &mut self.current.keep;
         if role & crate::ambient_estimate::KEEPS != 0 {
@@ -6140,6 +6175,114 @@ mod tests {
         println!("ambient light {sum:016x}");
         m.release(from.handle);
         m.release(out.handle);
+    }
+
+    /// What a left-out resolve leaves for other passes (`crate::resolve_images`), through the bridge: how far each pixel is
+    /// as the title's own program keeps it, the sky's number, the roughness's two bits, and images that held something empty.
+    #[test]
+    fn what_the_left_out_resolve_keeps_is_written() {
+        use crate::metal::texture::kind::TWO;
+        use crate::resolve_images as left;
+        let name = "what_the_left_out_resolve_keeps_is_written";
+        let Some(m) = crate::metal::metal() else {
+            println!("SKIPPED {name}: no Metal bridge");
+            return;
+        };
+        let (w, h) = (883u32, 497u32);
+        let made = |dxgi: u32, w: u32, h: u32, flags: u32| crate::resource::test_texture_for(w.into(), h, dxgi, 0, flags);
+        let [past, rgb9, r11, surface, flags] = [54u32, 42, 26, 62, 62].map(|f| made(f, w, h, 1 | 4));
+        let half = made(57, w / 2, h / 2, 1 | 4);
+        let depth = test_texture(w.into(), h, 20, 1);
+        let t = |r| crate::metal::texture::texture(r).expect("a Metal texture");
+        let row = u64::from(w * 4).next_multiple_of(256);
+        let bytes = (row * u64::from(h)).next_multiple_of(65536) as usize;
+        let from = m.new_buffer(bytes).expect("buffer");
+        // A near of 0.1 and no far end: depth 0.1 / distance, and 0 for the sky in the top rows.
+        let far = |x: u32, y: u32| if y < 9 { 0.0f32 } else { 0.1 / (0.2 + (x + y * 3) as f32 * 0.4) };
+        for y in 0..h {
+            for x in 0..w {
+                // SAFETY: a texel of the rows of the buffer just made.
+                unsafe { *((from.cpu + y as usize * row as usize + x as usize * 4) as *mut f32) = far(x, y) };
+            }
+        }
+        let mut s = Stream::default();
+        let mut keep = Vec::new();
+        let d = t(depth);
+        let p0 = d.depth_twin().expect("depth twin").planes[0].clone();
+        s.upload(from.handle, 0, row, row * u64::from(h), p0.handle, 0, 0, [0; 3], [w, h, 1]);
+        s.barrier();
+        assert!(d.record_twin_sync(true, &mut s));
+        let fill = |s: &mut Stream, r: This, mode: u64, value: u32| {
+            let t = t(r);
+            let held = t.small_format().unwrap_or(t.format);
+            let v = t.view((held, TWO, 0, 1, 0, 1, 0)).expect("a view");
+            s.clear_uav(mode, v.handle, 0, u64::from(t.width) | u64::from(t.height) << 32, 1, [value; 4]);
+        };
+        fill(&mut s, surface, 2, 0b1101_0110);
+        fill(&mut s, flags, 2, 0xff);
+        fill(&mut s, rgb9, 2, 0x1234_5678);
+        fill(&mut s, half, 2, 0x4321);
+        fill(&mut s, r11, 1, 1.0f32.to_bits());
+        s.barrier();
+        // The title's constants: `scale / (bias + 1 - depth)` is `0.1 / depth` with -0.1 and -1.
+        let mut held = [0u8; 64];
+        for (at, v) in [(8, -0.1f32), (12, -1.0), (56, 10_000.0)] {
+            held[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        let camera = left::camera(&held).expect("a camera");
+        assert!(left::keep_past(&mut s, &mut keep, camera, depth, Some(surface), past, Some(flags)));
+        for r in [rgb9, r11, half] {
+            assert!(left::empty(&mut s, &mut keep, r));
+        }
+        assert!(!left::empty(&mut s, &mut keep, depth), "a depth buffer is not cleared as an image");
+        s.barrier();
+        let outs = [(past, 2usize), (rgb9, 4), (r11, 4), (half, 2), (flags, 1)].map(|(r, texel)| {
+            let out = m.new_buffer(bytes).expect("buffer");
+            let whole = t(r);
+            let (from, texel) = if whole.small_format().is_some() { (whole.handle, 4) } else { (whole.handle, texel) };
+            s.download(from, 0, 0, [0; 3], [whole.width, whole.height, 1], out.handle, 0, row, row * u64::from(whole.height));
+            (out, texel, whole.width, whole.height)
+        });
+        let serial = m.submit(&mut s).expect("submit");
+        assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+        assert_eq!(m.errors(), 0);
+        let read = |i: usize, x: u32, y: u32| -> u32 {
+            let (out, texel, ..) = &outs[i];
+            let mut v = [0u8; 4];
+            // SAFETY: the GPU is done; a texel of the rows copied.
+            unsafe { std::ptr::copy_nonoverlapping((out.cpu + y as usize * row as usize + x as usize * texel) as *const u8, v.as_mut_ptr(), *texel) };
+            u32::from_le_bytes(v)
+        };
+        let half_float = |v: u32| (1.0 + (v & 1023) as f32 / 1024.0) * ((v >> 10 & 31) as f32 - 15.0).exp2();
+        for y in 0..h {
+            for x in 0..w {
+                let want = if y < 9 { 10_000.0 } else { 0.1 / far(x, y) };
+                let got = half_float(read(0, x, y));
+                assert!((got - want).abs() <= want * 0.0012, "{x},{y}: {got} m, not {want}");
+                assert_eq!((read(1, x, y), read(2, x, y)), (0, 0), "{x},{y}: not empty");
+                assert_eq!(read(4, x, y), (5 * 3 / 7) << 4, "{x},{y}: the roughness");
+            }
+        }
+        for (x, y) in (0..h / 2).flat_map(|y| (0..w / 2).map(move |x| (x, y))) {
+            assert_eq!(read(3, x, y), 0, "{x},{y}: the half-size image");
+        }
+        // What all of it costs the GPU a frame, 300 times over (printed, not judged).
+        let mut s = Stream::default();
+        for _ in 0..300 {
+            assert!(left::keep_past(&mut s, &mut keep, camera, depth, Some(surface), past, Some(flags)));
+            for r in [rgb9, rgb9, r11, half] {
+                assert!(left::empty(&mut s, &mut keep, r));
+            }
+            s.barrier();
+        }
+        let started = std::time::Instant::now();
+        let serial = m.submit(&mut s).expect("submit");
+        assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+        println!("{name}: {:.3} ms a frame at {w}x{h}", started.elapsed().as_secs_f64() * 1000.0 / 300.0);
+        for (out, ..) in &outs {
+            m.release(out.handle);
+        }
+        m.release(from.handle);
     }
 
     /// What a list notes for `WINMAC_METAL_LINEAGE`: a copy, a clear and a draw's or dispatch's places, and nothing while

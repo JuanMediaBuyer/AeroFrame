@@ -86,6 +86,8 @@ minus off, and do not add up to one another. `tools/macos/tests/optimizations.sh
 | **fsr4-history**: FSR 4 keeps its history over a picture that found no drawable | none (built in) | a fault mended or a safeguard. From HybridMac 1a9e032: such a picture was not counted, so the next one began without a history, coarse for some frames | `fsr4-inline` | 63677c8 | none: a fault |
 | **effects-at-source**: Depth of field and heat haze left out by the title | `WINMAC_EFFECTS_AT_SOURCE=1` | a fault mended or a safeguard. WinMac upstream e3e61626. With both effects off the title records none of their passes; before, the GPU ran them with empty shaders. The bytes at the place were compared with this executable's; the time saved is not measured | Only with the expected bytes | dbc96b1 | WINMAC_EFFECTS_AT_SOURCE=0 |
 | **reflect-clear**: Reflections of opaque surfaces start black each frame | `WINMAC_METAL_REFLECT_CLEAR=1` | measured outside the game only. A correction of the picture, not a gain. Four recordings of who writes what in play: nothing clears the image, and the programs that fill the texels of rays that hit are left out, so those keep an earlier frame's | Not played | none | WINMAC_METAL_REFLECT_CLEAR=0 |
+| **resolve-images**: What the left-out resolve keeps for other passes is written again | `WINMAC_METAL_RESOLVE_IMAGES=1` | measured outside the game only. A correction of the picture. In a recording of a street the previous frame's depth has seven readers (reflections on the screen, their filter, the contact shade) and one writer, which is left out; the programs refuse history and reflections without it. Offscreen every pixel of the depth is the title's to 0.12 % | Not played. Two small passes and four clears: 0.10 ms of GPU a frame at 883x497, measured offscreen by itself | none | WINMAC_METAL_RESOLVE_IMAGES=0 |
+| **mips-at-once**: New handles show textures that are already filled at once | `WINMAC_MIPS_AT_ONCE=1` | measured outside the game only. The play of 30 December: six frames of 107 to 178 ms, each when the title let go of its streamed textures and asked for the same again, about 25,000 exchanges in one submission. Offscreen 17,000 such handles leave nothing for it, 0.49 ms to 0.01 | Not played. In play the same work took 77 to 146 ms, most of it page faults, so what is left of a spike is not known | none | WINMAC_MIPS_AT_ONCE=0 |
 | **lean-libraries**: Shader libraries read from their cache files | `WINMAC_LEAN_SHADERS=1` | measured outside the game only. WinMac upstream 99e8ce35. 1,000 libraries: 9 MiB in memory for 245, the same programs (tests/lean-libraries.sh) | none | dbc96b1 | WINMAC_LEAN_SHADERS=0 |
 | **pack-rgb9e5**: The upscaled picture packed with an exact exponent | none (built in) | measured outside the game only. From WinMac upstream: the exponent from the number's bits, no logarithm and no correction after it. Right in 16.7 million of 16.7 million colours (tests/pack-rgb9e5.sh) | none | dbc96b1 | the commit |
 
@@ -183,7 +185,7 @@ minus off, and do not add up to one another. `tools/macos/tests/optimizations.sh
 
 ## On the native ARM64 runtime
 
-All 79 accepted changes are in both runtimes. 67 are the same code, built for each. The others:
+All 81 accepted changes are in both runtimes. 69 are the same code, built for each. The others:
 
 | Change | With `WINMAC_WINE_ARM64=1` |
 |---|---|

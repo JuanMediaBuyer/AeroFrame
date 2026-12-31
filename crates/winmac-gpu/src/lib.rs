@@ -23,6 +23,8 @@ mod ab;
 mod ambient;
 #[cfg(windows)]
 mod ambient_estimate;
+#[cfg(windows)]
+mod resolve_images;
 // Plain std, so its tests run everywhere.
 #[cfg(any(windows, test))]
 mod ambient_estimate_set;

@@ -22,3 +22,6 @@ WINMAC_FULL_SUN_SHADOWS=1
 #   0.75 (every other profile: 0.75 of `low` times 0.7, so 0.525)    3 light    4 fog, particles
 #   5 soft shadows    6 materials    7 water and mirrors    8 grass
 WINMAC_TITLE_SET=ssro_sample_count=2,lod_scale=1+draw_scale=0.75,lighting_quality=1,volumetrics_quality=4+particle_quality=1,shadow_soft_shadows=2+shadow_particle_shadows=1,decal_quality=2+deepsurface_quality=2+alpha_transmission=2+pom_quality=1,water_quality=4+water_reflection_res_x=512+water_reflection_res_y=256+water_reflection_ssr=1+water_lighting_quality=2+water_simulation_quality=1+water_surface_wave_sim_quality=1+mirror_quality=2,grass_lod=0.8
+# A reflection may be as bright as the light around it, where every other profile holds it to half: that hold was for skies
+# seen through walls, and since WINMAC_METAL_RESOLVE_IMAGES the scene on the screen is reflected too. No GPU time.
+WINMAC_AMBIENT_REFLECT=1.0

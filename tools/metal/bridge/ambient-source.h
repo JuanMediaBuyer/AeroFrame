@@ -689,4 +689,20 @@ static const char *AMBIENT_SOURCE =
     "    float has = luma(there.xyz);\n"
     "    if (!(has >= 0.0f && has < 65100.0f)) light.write(float4(0.0f, 0.0f, 0.0f, there.w), at);\n"
     "    else if (has > cap) light.write(float4(there.xyz * (cap / has), there.w), at);\n"
+    "}\n"
+    // What the screen probes' temporal resolve keeps of a frame for the next one's passes, where it is left out
+    // (WINMAC_METAL_RESOLVE_IMAGES=1, crates/winmac-gpu/src/resolve_images.rs): how far each pixel is, and how rough.
+    "struct ResolveSet { uint width; uint height; float scale; float bias; float sky; };\n"
+    "kernel void resolve_depth(constant ResolveSet &s [[buffer(2)]], texture2d<float, access::write> past [[texture(0)]],\n"
+    "    texture2d<float, access::read> depth [[texture(1)]], uint2 at [[thread_position_in_grid]]) {\n"
+    "    if (at.x >= s.width || at.y >= s.height) return;\n"
+    "    float d = depth.read(at).x;\n"
+    "    past.write(float4(d == 0.0f ? s.sky : min(s.scale / (s.bias + 1.0f - d), 65504.0f)), at);\n"
+    "}\n"
+    // The surface's three bits of roughness as the title packs them: 0 to 3 in bits 4 and 5.
+    "kernel void resolve_flags(constant ResolveSet &s [[buffer(2)]], texture2d<uint, access::write> past [[texture(0)]],\n"
+    "    texture2d<uint, access::read> surface [[texture(1)]], uint2 at [[thread_position_in_grid]]) {\n"
+    "    if (at.x >= s.width || at.y >= s.height) return;\n"
+    "    uint rough = (surface.read(at).x >> 4u) & 7u;\n"
+    "    past.write(uint4((rough * 3u / 7u) << 4u), at);\n"
     "}\n";

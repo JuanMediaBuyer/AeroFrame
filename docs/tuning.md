@@ -209,6 +209,19 @@ earlier frame had left there, seen as patches of colour on gold and chrome that 
 image now starts black once a frame, and `WINMAC_AMBIENT_REFLECT_FLOOR` gives those texels their share of the light
 around. Look for `WINMAC_METAL_REFLECT_CLEAR` in the log. Not played yet.
 
+### Noise on metal, old patches on asphalt and walls, no reflections of the scene
+
+`WINMAC_METAL_RESOLVE_IMAGES=1` (off by default; on in the M5 Air profile; needs `WINMAC_SKIP_PROBE_RESOLVE=1`). The left
+out temporal resolve of the screen probes writes more than the light the estimate replaces. It keeps how far each pixel
+is, and how rough, for the next frame: the reflections found on the screen take the last frame's light only where that
+distance still holds, and the reflections' filter and the contact shade use their history by the same test. Never
+written, the test always fails. It also begins the reflections of every pixel, which their filter finishes only where a
+ray was traced. With the switch, the distance and the roughness are written by the title's own arithmetic, from its
+own camera constants, and the reflections, the cloth's light and two more images start empty. It is two small compute
+passes and four clears, 0.10 ms a frame at 883x497 on an M5 Air, measured by itself. Look for `WINMAC_METAL_RESOLVE_IMAGES` in the log: `kept=true` means the distance is
+written. What rough surfaces would reflect of the probes' light is still not made; `WINMAC_SKIP_PROBE_RESOLVE=0`
+dispatches the original resolve and gather, at their cost. Not played yet.
+
 ### M4 Max Series X ray-tracing preset (`WINMAC_SET=m4max-seriesx`)
 
 **Applies to:** Apple family 9 (measured on M4 Max, 36 GB, macOS 27.2.1 only). Other Apple Silicon families are unchanged unless opted in; `WINMAC_METAL_BOUNDS=0` and `WINMAC_METAL_IR_YIELD=0` are gated on Apple GPU families 9 and 10 (`1009`/`1010`) while keeping Apple 9's LOD-bias and sample-NaN-to-zero compatibility flags (`0x6be`), leaving bounds checks and default IR flags/yield on for families 7 and 8 (M1/M2).

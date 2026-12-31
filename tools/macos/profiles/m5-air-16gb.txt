@@ -137,6 +137,14 @@ WINMAC_LEAN_SHADERS=1
 # here (WINMAC_RAY_SKIP), and such a texel kept what an earlier frame had left there: spots of other colours on gold and
 # chrome that stay at their place on the screen. One clear of a small image, no pass. Not played yet. 0: as before.
 WINMAC_METAL_REFLECT_CLEAR=1
+# The probes' resolve that is left out here (WINMAC_SKIP_PROBE_RESOLVE) also kept each pixel's distance and roughness for the
+# next frame, and began the reflections of every pixel. Without that distance no reflection of what is on the screen was
+# taken, and neither the reflections nor the contact shade was averaged over time: noise on metal, and old patches on
+# asphalt and walls. It is written again, by the same arithmetic, and the rest starts empty. Not played yet. 0: as before.
+WINMAC_METAL_RESOLVE_IMAGES=1
+# When the title lets go of its streamed textures and asks for the same again, a handle whose texture is already filled
+# shows it at once, instead of thousands of them waiting for one frame's submission. Not played yet. 0: as before.
+WINMAC_MIPS_AT_ONCE=1
 #
 # Measured and not here, B (on) minus A (off), ms a frame with the 95 % interval. In the session of 70 minutes:
 #   WINMAC_METAL_HEAP_EARLY       +1.06  +0.18 to +1.94   slower: it takes a fifth of a core

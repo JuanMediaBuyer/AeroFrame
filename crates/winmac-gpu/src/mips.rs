@@ -1357,7 +1357,7 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
             store.release(name, &hosted);
             return;
         }
-        exchange(handle, r, c.first, shape.clone(), hosted.clone(), Vec::new());
+        exchange(handle, c.first, hosted.clone(), Vec::new());
         if let (Some(old_name), Some((_, _, old))) = (r.shown_name, &r.shown) {
             store.release(old_name, old);
         }
@@ -1394,7 +1394,7 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
         && reuse_shrink(*first, c.first, old.bytes(), hosted.bytes())
     {
         let old = old.clone();
-        exchange(handle, r, c.first, shape.clone(), old.clone(), Vec::new());
+        exchange(handle, c.first, old.clone(), Vec::new());
         r.shown = Some((c.first, shape, old));
         add(REUSED, 1);
         return;
@@ -1443,7 +1443,7 @@ fn complete(store: &mut Store, handle: u64, r: &mut Record, c: Change) {
             }
         }
     }
-    exchange(handle, r, c.first, shape.clone(), hosted.clone(), ops);
+    exchange(handle, c.first, hosted.clone(), ops);
     let hashes = kept_check().then(|| Arc::new(hashes));
     let indexed = match c.name {
         Some(name) if whole => store.enter(name, r.key, &hosted, hashes.clone()).then_some(name),
@@ -1461,18 +1461,17 @@ fn reuse_shrink(first: u32, next: u32, allocated: Option<u64>, requested: Option
     first < next && matches!((allocated, requested), (Some(a), Some(b)) if a >= b && a - b <= 256 << 10)
 }
 
-/// `hosted` (of `shape`, from title level `first`) is `handle`'s texture
-/// from now on, after `ops`: the registry's entry and the ops under the
-/// queue's lock, so a drain takes both or neither (its making of the
-/// handle's slots finds the new entry). A texture no drain has sent waits
-/// behind the handle's entry until the drain that takes these ops has
-/// sent them (`mipcard::handle_shows`, `handle_sent`): that drain
-/// finds it waiting, as the registry has it before the ops are queued.
-fn exchange(handle: u64, r: &Record, first: u32, shape: Arc<Shape>, hosted: Arc<Hosted>, mut ops: Vec<Op>) {
-    ops.push(Op::Shows { handle, first, hosted: hosted.clone() });
+/// `hosted` (from title level `first`) is `handle`'s texture from now on, after `ops`: they and the exchange are queued
+/// together, so a drain takes all or none. With nothing to record and no slot to write again there is nothing for a drain
+/// to do ([`mipcard::shows_at_once`]). Under the handles' lock: a handle's exchanges come one after another.
+fn exchange(handle: u64, first: u32, hosted: Arc<Hosted>, mut ops: Vec<Op>) {
     add(EXCHANGED, 1);
+    if ops.is_empty() && mipcard::shows_at_once(handle, first, &hosted) {
+        return;
+    }
+    ops.push(Op::Shows { handle, first, hosted });
     let mut queued = OPS.lock().unwrap_or_else(|e| e.into_inner());
-    mipcard::handle_shows(handle, r.key, first, shape, hosted);
+    mipcard::handle_shows(handle);
     queued.extend(ops);
 }
 
@@ -2161,7 +2160,7 @@ pub fn on() -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -2231,7 +2230,7 @@ mod tests {
     }
 
     /// The op queue is one for the process: the tests that take from it run one at a time.
-    pub(super) static QUEUE: Mutex<()> = Mutex::new(());
+    pub(crate) static QUEUE: Mutex<()> = Mutex::new(());
 
     fn range(kind: Kind, first: u32, size: u64) -> Range {
         Range { kind, texinfo: 0x1000, class: 7, desc: desc(), first, size, cpu_read: false, shifted: false, content: None }
@@ -2258,7 +2257,7 @@ mod tests {
         queue([Op::Copy { from, into: into.clone(), pieces: vec![(1, 0)] }]);
         let deferred = take();
         let handle = hand_out(&range(Kind::InPlace, 0, shape.layout().size));
-        with_mips(|m| exchange(handle, record(m, handle).unwrap(), 0, shape, into, Vec::new()));
+        with_mips(|_| exchange(handle, 0, into, Vec::new()));
         release(handle);
         put_back(deferred);
         let ops = take();

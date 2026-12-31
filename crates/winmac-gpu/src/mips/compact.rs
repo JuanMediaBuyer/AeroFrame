@@ -112,7 +112,7 @@ fn swap(m: &mut Mips, s: &Standing, new: &Arc<Hosted>) -> bool {
     for &h in &s.handles {
         let Ok(r) = record_in(&mut m.slots, h) else { continue };
         let Some((first, shape)) = r.shown.as_ref().map(|(first, shape, _)| (*first, shape.clone())) else { continue };
-        exchange(h, r, first, shape.clone(), new.clone(), std::mem::take(&mut ops));
+        exchange(h, first, new.clone(), std::mem::take(&mut ops));
         r.shown = Some((first, shape, new.clone()));
     }
     // A kept one: the copy alone.

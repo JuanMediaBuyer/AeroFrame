@@ -2843,6 +2843,48 @@
    "arm64": "same"
   },
   {
+   "id": "resolve-images",
+   "title": "What the left-out resolve keeps for other passes is written again",
+   "status": "on",
+   "commit": [],
+   "set": {
+    "WINMAC_METAL_RESOLVE_IMAGES": "1"
+   },
+   "from": "profile",
+   "proof": "offline",
+   "evidence": "A correction of the picture. In a recording of a street the previous frame's depth has seven readers (reflections on the screen, their filter, the contact shade) and one writer, which is left out; the programs refuse history and reflections without it. Offscreen every pixel of the depth is the title's to 0.12 %",
+   "limits": "Not played. Two small passes and four clears: 0.10 ms of GPU a frame at 883x497, measured offscreen by itself",
+   "code": [
+    [
+     "crates/winmac-gpu/src/resolve_images.rs",
+     "WINMAC_METAL_RESOLVE_IMAGES"
+    ]
+   ],
+   "back": "WINMAC_METAL_RESOLVE_IMAGES=0",
+   "arm64": "same"
+  },
+  {
+   "id": "mips-at-once",
+   "title": "New handles show textures that are already filled at once",
+   "status": "on",
+   "commit": [],
+   "set": {
+    "WINMAC_MIPS_AT_ONCE": "1"
+   },
+   "from": "profile",
+   "proof": "offline",
+   "evidence": "The play of 30 December: six frames of 107 to 178 ms, each when the title let go of its streamed textures and asked for the same again, about 25,000 exchanges in one submission. Offscreen 17,000 such handles leave nothing for it, 0.49 ms to 0.01",
+   "limits": "Not played. In play the same work took 77 to 146 ms, most of it page faults, so what is left of a spike is not known",
+   "code": [
+    [
+     "crates/winmac-gpu/src/metal/mipcard.rs",
+     "WINMAC_MIPS_AT_ONCE"
+    ]
+   ],
+   "back": "WINMAC_MIPS_AT_ONCE=0",
+   "arm64": "same"
+  },
+  {
    "id": "lean-libraries",
    "title": "Shader libraries read from their cache files",
    "status": "on",

@@ -120,6 +120,8 @@ pub(crate) struct Hosted {
     bytes: u64,
     #[cfg(windows)]
     texture: OnceLock<Option<Arc<MetalTexture>>>,
+    /// A drain has recorded an exchange to it, and with that the uploads and copies that fill it ([`shows_at_once`]).
+    filled: std::sync::atomic::AtomicBool,
 }
 
 static MADE: AtomicU64 = AtomicU64::new(0);
@@ -155,6 +157,7 @@ impl Hosted {
             bytes,
             #[cfg(windows)]
             texture: OnceLock::new(),
+            filled: Default::default(),
         }))
     }
 
@@ -194,7 +197,7 @@ impl Hosted {
         let made = super::texture::for_handle_moved(&resource_desc(&self.key), self.first)?;
         MADE.fetch_add(1, Relaxed);
         MADE_BYTES.fetch_add(self.bytes, Relaxed);
-        Some(Arc::new(Hosted { texture: OnceLock::from(Some(Arc::new(made))), ..*self }))
+        Some(Arc::new(Hosted { texture: OnceLock::from(Some(Arc::new(made))), filled: Default::default(), ..*self }))
     }
 
     /// The Metal texture's handle, if it is made.
@@ -258,6 +261,8 @@ struct Entry {
     ident: u64,
     /// By heap (its address) and index.
     slots: QuickMap<(usize, u32), Slot>,
+    /// Exchanges queued for it that no drain has taken.
+    queued: u32,
 }
 
 /// In parts by handle, each with a lock and a line of its own: every slot made at a handle takes its part's, on every
@@ -294,13 +299,68 @@ pub(crate) fn handle_made(handle: u64, ident: u64) {
     });
 }
 
-/// `hosted` will be `handle`'s texture at the drain that takes its exchange
-/// (`crate::mips`, `exchange`, under the queue's lock, with the exchange's
-/// op queued behind it): nothing changes here, the drain does it
-/// ([`drain`]), so that no slot is made at a texture whose copies are not
-/// recorded yet.
-pub(crate) fn handle_shows(handle: u64, _key: [u32; 14], _first: u32, _shape: Arc<Shape>, _hosted: Arc<Hosted>) {
-    let _ = handle;
+/// `hosted` will be `handle`'s texture at the drain that takes its exchange (`crate::mips`, `exchange`, under the queue's
+/// lock, with the exchange's op queued behind it): the drain does it ([`drain`]), so that no slot is made at a texture
+/// whose copies are not recorded yet.
+pub(crate) fn handle_shows(handle: u64) {
+    if at_once() {
+        with_registry(handle, |r| {
+            if let Some(e) = r.get_mut(&handle) {
+                e.queued += 1;
+            }
+        });
+    }
+}
+
+/// `WINMAC_MIPS_AT_ONCE=1` (read once; off unless set): see [`shows_at_once`].
+fn at_once() -> bool {
+    #[cfg(test)]
+    match AT_ONCE_FORCED.load(Relaxed) {
+        1 => return false,
+        2 => return true,
+        _ => {}
+    }
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("WINMAC_MIPS_AT_ONCE").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("WINMAC_MIPS_AT_ONCE=1: a new handle whose texture is on the card already shows it with no work of a submission");
+        }
+        on
+    })
+}
+
+#[cfg(test)]
+static AT_ONCE_FORCED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+static AT_ONCE: AtomicU64 = AtomicU64::new(0);
+
+/// `WINMAC_MIPS_AT_ONCE=1`: `handle` shows `hosted` from now on, without an exchange for the submit thread; false: it
+/// must be queued.
+///
+/// The title lets go of all its streamed textures at times and asks for the same ones again: some twenty thousand
+/// handles, each answered from a kept texture, whose exchanges one submission then made with the frame waiting (six
+/// frames of 107 to 178 ms in three hours, 30 December 2026). A drain is needed for two things only: to record what fills
+/// the texture ahead of what reads it, and to write the slots again that were made while the handle showed nothing. So
+/// not where the texture is `filled` (its uploads and copies are in the stream of an earlier drain, and lists with new
+/// slots are submitted after that, as for a slot made after any exchange), the handle has shown nothing and has no slot,
+/// and nothing of its own is queued that would come after this. All of it is looked at under the lock a slot is noted
+/// under: a slot comes before, and the exchange is queued, or after, and finds the texture.
+pub(crate) fn shows_at_once(handle: u64, first: u32, hosted: &Arc<Hosted>) -> bool {
+    if !at_once() || !hosted.filled.load(std::sync::atomic::Ordering::Acquire) {
+        return false;
+    }
+    let done = with_registry(handle, |r| {
+        let Some(e) = r.get_mut(&handle).filter(|e| e.shown.is_none() && e.slots.is_empty() && e.queued == 0) else { return false };
+        e.shown = Some((hosted.clone(), first));
+        if e.ident != 0 {
+            with_by_ident(|b| b.insert(e.ident, handle));
+        }
+        true
+    });
+    if done {
+        AT_ONCE.fetch_add(1, Relaxed);
+    }
+    done
 }
 
 /// `handle` is released: it shows nothing, and its slots are forgotten
@@ -533,10 +593,13 @@ fn record(stream: &mut Stream, ops: impl IntoIterator<Item = Op>) -> Vec<Staging
                 // Made here if no read needed it (a change of kept levels
                 // alone), so that the slots find it.
                 let _ = hosted.texture();
+                // What fills it is in the stream, ahead of this.
+                hosted.filled.store(true, std::sync::atomic::Ordering::Release);
                 let slots: Vec<((usize, u32), Slot)> = with_registry(handle, |r| match r.get_mut(&handle) {
                     // Released since: nothing shows it.
                     None => Vec::new(),
                     Some(e) => {
+                        e.queued = e.queued.saturating_sub(1);
                         if e.shown.is_none() && e.first_null != 0 {
                             note_null_wait(crate::frame::current().saturating_sub(e.first_null - 1));
                         }
@@ -574,11 +637,12 @@ pub(crate) fn figures() -> String {
     let (made, gone) = (MADE.load(Relaxed), GONE.load(Relaxed));
     let (made_bytes, gone_bytes) = (MADE_BYTES.load(Relaxed), GONE_BYTES.load(Relaxed));
     format!(
-        "the handles' textures since the start: {made} made, {gone} gone, {} standing with {:.1} MiB; Metal made none for {}, mip operations deferred {}",
+        "the handles' textures since the start: {made} made, {gone} gone, {} standing with {:.1} MiB; Metal made none for {}, mip operations deferred {}, handles that showed a texture at once {}",
         made.saturating_sub(gone),
         made_bytes.saturating_sub(gone_bytes) as f64 / (1 << 20) as f64,
         NOT_MADE.load(Relaxed),
         DEFERRED.load(Relaxed),
+        AT_ONCE.load(Relaxed),
     )
 }
 
@@ -686,6 +750,70 @@ mod tests {
         for n in 0..HANDLES {
             handle_released(handles[n as usize]);
             handle_released(crate::mips::handle_of(0x51_0000 + n, 9));
+        }
+    }
+
+    /// A new handle shows a texture that is on the card already with nothing queued; one that a drain has something to do
+    /// for waits for it as before, and what is queued for a handle is never passed.
+    #[cfg(windows)]
+    #[test]
+    fn a_new_handle_shows_a_filled_texture_at_once() {
+        let _queue = crate::mips::tests::QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+        if crate::metal::metal().is_none() {
+            return println!("SKIPPED a_new_handle_shows_a_filled_texture_at_once: no Metal bridge");
+        }
+        AT_ONCE_FORCED.store(2, Relaxed);
+        let desc = [3, 0, 0, 0, 64, 0, 64, 1 | 7 << 16, 71, 1, 0, 0, 0, 0];
+        let shape = handle_shape(&desc, 0).unwrap();
+        let hosted = || Hosted::for_handle(&shape).unwrap();
+        let new = |n: u32| {
+            let h = crate::mips::handle_of(0x52_0000 + n, 9);
+            handle_made(h, 0);
+            h
+        };
+        let shows = |h: u64, t: &Arc<Hosted>| with_registry(h, |r| r[&h].shown.as_ref().is_some_and(|(s, _)| Arc::ptr_eq(s, t)));
+        let (a, b) = (hosted(), hosted());
+        let first = new(0);
+        assert!(!shows_at_once(first, 0, &a), "nothing has filled it yet");
+        handle_shows(first);
+        record(&mut Stream::default(), [Op::Shows { handle: first, first: 0, hosted: a.clone() }]);
+        assert!(shows(first, &a));
+        // Filled: the next one needs no drain. A handle that shows one has it exchanged by a drain.
+        let second = new(1);
+        assert!(shows_at_once(second, 0, &a) && shows(second, &a));
+        assert!(!shows_at_once(second, 0, &a), "it shows one");
+        // A slot made before is written again by a drain.
+        let noted = new(2);
+        slot_made(noted, 1, 7, 5, &[0; 14], &[0; 16]);
+        assert!(!shows_at_once(noted, 0, &a));
+        // What is queued for it first comes first.
+        let queued = new(3);
+        handle_shows(queued);
+        assert!(!shows_at_once(queued, 0, &a));
+        record(&mut Stream::default(), [Op::Shows { handle: queued, first: 0, hosted: b.clone() }]);
+        assert!(shows(queued, &b) && with_registry(queued, |r| r[&queued].queued == 0));
+        // A moved one is not filled until its copy is recorded; a released handle shows nothing.
+        let moved = Hosted { texture: OnceLock::new(), filled: Default::default(), ..*a };
+        assert!(!shows_at_once(new(4), 0, &Arc::new(moved)));
+        handle_released(second);
+        assert!(!shows_at_once(second, 0, &a));
+        AT_ONCE_FORCED.store(1, Relaxed);
+        assert!(!shows_at_once(new(5), 0, &a), "off");
+        // What it saves: a set of handles let go of and asked for again.
+        for on in [1, 2] {
+            const N: u32 = 17_000;
+            AT_ONCE_FORCED.store(on, Relaxed);
+            let handles: Vec<u64> = (0..N).map(|n| new(0x1000 + n)).collect();
+            let ops: Vec<Op> = handles.iter().filter(|&&h| !shows_at_once(h, 0, &a)).map(|&h| Op::Shows { handle: h, first: 0, hosted: a.clone() }).collect();
+            let (n, t) = (ops.len(), std::time::Instant::now());
+            record(&mut Stream::default(), ops);
+            println!("at once {}: {n} exchanges for the drain, {:.2} ms", on == 2, t.elapsed().as_secs_f64() * 1e3);
+            assert!(handles.iter().all(|&h| shows(h, &a)));
+            handles.into_iter().for_each(handle_released);
+        }
+        AT_ONCE_FORCED.store(0, Relaxed);
+        for n in 0..6 {
+            handle_released(crate::mips::handle_of(0x52_0000 + n, 9));
         }
     }
 
