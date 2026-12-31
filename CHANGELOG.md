@@ -21,6 +21,7 @@ The first release under the name AeroFrame. Its engine is a modified WinMac 0.1.
 - AMD Redstone frame generation at 2× (3× and 4× to choose) without a limit on native FPS.
 - Motion blur, depth of field and heat haze off by default.
 - Driving through the dense city: the thread every frame waits for no longer waits for helpers that have no core yet (`WINMAC_METAL_UPLOAD_NEAR`), nearly empty texture memory goes back to macOS (`WINMAC_METAL_HEAP_COMPACT`), and upload memory has about the size used (`WINMAC_METAL_STAGING_FIT`). Not played yet.
+- Streamed files are unpacked by the engine's own decoder, 1.18 times as fast on the game's streams, each one checked (`WINMAC_DSTORAGE_ZLIB=whole`), and the log says once a minute what the processor did and for whom. City Performance puts the threads that record the picture before the game's other workers. Not played yet.
 - The reflections of metal and other opaque surfaces no longer keep patches of an earlier frame (`WINMAC_METAL_REFLECT_CLEAR`; not played yet).
 
 **Removed**

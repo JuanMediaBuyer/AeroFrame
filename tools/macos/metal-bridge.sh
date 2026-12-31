@@ -1259,6 +1259,7 @@ static void fsr4_note_replaced(void)
 #include "picture-look.h"
 #include "layer-hud.h"
 #include "gpu-held.h"
+#include "processor.h"
 
 // The draw to the window with vibrance or smooth gradients in it, made once for each choice (picture-look.h). nil: it could not
 // be made, and the draw without them is used.
@@ -2649,6 +2650,7 @@ static NTSTATUS present(void *p)
         static dispatch_once_t prewarm_once;
         dispatch_once(&prewarm_once, ^{ discord_rpc_start(); mfx_prewarm(); });
         gh_start();
+        pr_start();
         thermal_pace();
         u64 start = now_ns();
         if (a->refit) fit_layer();

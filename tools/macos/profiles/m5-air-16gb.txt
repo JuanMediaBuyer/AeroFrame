@@ -64,7 +64,10 @@ WINMAC_METAL_HEAP_COMPACT=1
 # 12 changed textures take 4 MiB for 16, a level's buffer 0.3 to 3 us for 15 to 18. Not played yet. 0: as before.
 WINMAC_METAL_STAGING_FIT=1
 WINMAC_DSTORAGE_WORKERS=4
-WINMAC_DSTORAGE_ZLIB=1
+# The layer's own decoder for whole streams: 1.18 times as fast as zlib-rs on 128 streams of the title under Rosetta, the
+# same bytes, each stream's sum compared and zlib-rs asked where it differs. Inflating was 6.6 % of the processor's busy time on
+# 23 December. About a hundredth of the processor for the title's threads, by that; no frame time shown. 1: zlib-rs alone.
+WINMAC_DSTORAGE_ZLIB=whole
 # Slots of plain buffer views from their records alone: 0.81 ms a frame less in a session of 70 minutes on this Mac
 # (95 % 0.38 to 1.24, eval-1222-154749, the 119 of 224 blocks below the 30 fps cap).
 WINMAC_METAL_FAST_BUFFERS=1

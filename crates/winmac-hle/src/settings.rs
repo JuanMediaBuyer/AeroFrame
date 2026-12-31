@@ -26,6 +26,7 @@ fn launch_pick(target: Target, saved: Pick, explicit: impl Fn(&str) -> bool) -> 
         Target::FrameGenerationClean if explicit("WINMAC_METALFX_FG_CLEAN_EXPLICIT") => None,
         Target::AntiLag if explicit("WINMAC_ANTI_LAG_EXPLICIT") => None,
         Target::PresentFilter if explicit("WINMAC_METAL_PRESENT_FILTER_EXPLICIT") => None,
+        Target::RedstoneNeural if explicit("WINMAC_REDSTONE_NEURAL_EXPLICIT") => None,
         Target::MotionBlur(MotionBlur::Enabled) if explicit("WINMAC_MOTION_BLUR_EXPLICIT") => None,
         _ => saved,
     }
@@ -46,6 +47,9 @@ fn explicit_frame_options_override_only_their_own_saved_choice() {
         assert_eq!(launch_pick(Target::AntiLag, saved, fg), saved);
         assert_eq!(launch_pick(Target::PresentFilter, saved, |key| key == "WINMAC_METAL_PRESENT_FILTER_EXPLICIT"), None);
         assert_eq!(launch_pick(Target::PresentFilter, saved, fg), saved);
+        assert_eq!(launch_pick(Target::RedstoneNeural, saved, |key| key == "WINMAC_REDSTONE_NEURAL_EXPLICIT"), None);
+        assert_eq!(launch_pick(Target::RedstoneNeural, saved, fg), saved);
+        assert_eq!(launch_pick(Target::RedstonePictures, saved, |_| true), saved);
         let blur = |key: &str| key == "WINMAC_MOTION_BLUR_EXPLICIT";
         assert_eq!(launch_pick(Target::MotionBlur(MotionBlur::Enabled), saved, blur), None);
         assert_eq!(launch_pick(Target::MotionBlur(MotionBlur::Enabled), saved, fg), saved);

@@ -863,15 +863,14 @@
   },
   {
    "id": "dstorage",
-   "title": "Four streaming threads and zlib-rs",
+   "title": "Four streaming threads, zlib-rs behind the decoder for whole streams",
    "status": "on",
    "commit": [
     "aa6719e",
     "e28440b"
    ],
    "set": {
-    "WINMAC_DSTORAGE_WORKERS": "4",
-    "WINMAC_DSTORAGE_ZLIB": "1"
+    "WINMAC_DSTORAGE_WORKERS": "4"
    },
    "from": "profile",
    "proof": "none",
@@ -1619,17 +1618,21 @@
   },
   {
    "id": "city-1080p",
-   "title": "City Performance: the balanced picture from 46 %, Redstone on the Neural Engine, smaller memory steps",
+   "title": "City Performance: the balanced picture from 46 %, Redstone on the Neural Engine, smaller memory steps, recording threads first",
    "status": "option",
-   "commit": [],
+   "commit": [
+    "44eb566"
+   ],
    "set": {
     "WINMAC_RENDER_SCALE": "0.46",
     "WINMAC_REDSTONE_NEURAL": "1",
-    "WINMAC_METAL_LAZY_STEP_MB": "4"
+    "WINMAC_METAL_LAZY_STEP_MB": "4",
+    "WINMAC_LIST_PRIORITY": "1",
+    "WINMAC_REDSTONE_NEURAL_EXPLICIT": "1"
    },
    "from": "profiles/city-1080p.txt",
    "proof": "none",
-   "evidence": "For windows under 20 fps in aeroframe-session-5B7F586F. The render scale: 2 to 2.6 ms of GPU time by the rule of 25 to 32 ms a megapixel, not measured; sessions at 48 and 50 % did not tell the two apart. The others: redstone-neural and lazy-step. Light, shadows and materials stay balanced-1080p's: over six sessions, at a like number of slots, they took 0.35 ms of GPU time a frame by regression (at 60,000 to 75,000 slots 40.4 and 40.5 ms without, 40.4 and 40.9 with)",
+   "evidence": "For windows under 20 fps in aeroframe-session-5B7F586F. The render scale: 2 to 2.6 ms of GPU time by the rule of 25 to 32 ms a megapixel, not measured; sessions at 48 and 50 % did not tell the two apart. The others: redstone-neural and lazy-step. Light, shadows and materials stay balanced-1080p's: over six sessions, at a like number of slots, they took 0.35 ms of GPU time a frame by regression (at 60,000 to 75,000 slots 40.4 and 40.5 ms without, 40.4 and 40.9 with). list-priority: the chip waited 5 to 13 ms a picture for the title in those stretches (the anti-lag lines)",
    "limits": "Not played",
    "needs": [
     "fsr4-inline",
@@ -1823,17 +1826,17 @@
   {
    "id": "whole-inflate",
    "title": "Streamed files inflated by a decoder for whole streams",
-   "status": "option",
+   "status": "on",
    "commit": [
     "d1a2829"
    ],
    "set": {
     "WINMAC_DSTORAGE_ZLIB": "whole"
    },
-   "from": "by hand",
+   "from": "profile",
    "proof": "offline",
-   "evidence": "128 streams of the title: 1.18 times zlib-rs under Rosetta, 1.17 natively; inflating was 6.6 % of the busy CPU time in eval-1223-213614",
-   "limits": "Streaming threads only: frees processor time, no frame time shown",
+   "evidence": "128 streams of the title: 1.18 times zlib-rs under Rosetta, 1.17 natively; inflating was 6.6 % of the busy CPU time in eval-1223-213614. On since 30 December for the full processor of aeroframe-session-5B7F586F (8.9 cores, 14 threads ready with none)",
+   "limits": "Not played. Streaming threads only: about a hundredth of the processor by that share, no frame time shown",
    "code": [
     [
      "crates/winmac-hle/src/modules/dstorage_whole.rs",
@@ -1922,7 +1925,7 @@
    "proof": "offline",
    "evidence": "Taken up again on 30 December for a load it had not met: aeroframe-session-5B7F586F, 3 % of its windows at the 30 fps cap, 8.9 cores busy and 15 threads ready with none. In windows under 20 fps the submitting thread waited 5.5 ms a frame for 3.2 ms of reading, and a frame was 1.3 ms longer for each ms of uploads. New: one helper for each further 512 KiB in place of seven, and a level above 768 KiB is no longer cut into four bands for the global pool, which had the submitting thread asleep all the same: with 24 threads busy 1.08 to 0.06 ms for 1 MiB (P95 5.00 to 0.13) and 1.03 to 0.23 for 4 MiB (P95 4.73 to 0.36). OFFLINE. Rejected before by air-1226-201104, 1664x936, turns inside one session: -0.07 ms a frame (95 % -0.38 to +0.25), P95 -0.33 (-0.97 to +0.31). It does take 0.83 ms a frame off the upload, 1.26 while streaming, and the frame does not follow: that wait is not on the critical path. Offline with 14 threads busy: P95 2.1 to 0.56 ms, mean 0.68 to 0.40. Offline with the streaming stretches of air-1226-161515 as the load (0.4 to 3.8 MiB, 23 threads busy, two runs): P99 1.1 to 6.0 ms to 0.05 to 0.41, mean 0.21 to 0.66 to 0.05 to 0.33. In that session the submitting thread slept 1.6 ms a frame for helpers in such stretches, 2.8 in the worst third",
    "back": "WINMAC_METAL_UPLOAD_NEAR=0",
-   "limits": "Not played in this form. What a frame gains is not measured: the older session had none at the cap",
+   "limits": "Not played in this form. What a frame gains is not measured. The form before, looked at again by load: with 10 threads or more ready and no core its 181 pairs of turns gave +0.31 ms a frame (95 % -0.21 to +0.82), with 7 to 10 -0.40 (-0.77 to -0.06). So the 1.3 ms a ms of uploads above is what goes together, not what follows",
    "code": [
     [
      "crates/winmac-gpu/src/metal/texture/near.rs",
@@ -2288,7 +2291,7 @@
    },
    "from": "never on",
    "proof": "play",
-   "evidence": "Too few turns to tell",
+   "evidence": "28 turns of 64 s in eval-1222-154749: -0.97 ms a frame (95 % -2.18 to +0.54), and in its turns the title slept 0 to 0.5 ms a frame there: the loop hardly runs in play, no core is to be had from it",
    "back": "as it is: off"
   },
   {
@@ -2580,6 +2583,26 @@
     ]
    ],
    "back": "WINMAC_GPU_HELD=0",
+   "arm64": "same"
+  },
+  {
+   "id": "processor-line",
+   "title": "The log says once a minute what the processor did, and for which threads",
+   "status": "on",
+   "commit": [
+    "44eb566"
+   ],
+   "from": "code",
+   "proof": "offline",
+   "evidence": "Two sessions of 30 December took 0.7 and 1.8 cores more than three before them at a like scene (regression on slots, uploads, streaming, faults), not in their first three minutes. Heat level, builds beside the game, the hash, Redstone's ways and the fence loop were looked at and do not explain it, and the logs could not name the threads. processor.sh: a known load told right, 0.2 to 0.5 ms with 145 threads",
+   "limits": "It tells, it does not mend",
+   "code": [
+    [
+     "tools/metal/bridge/processor.h",
+     "pr_line"
+    ]
+   ],
+   "back": "WINMAC_PROCESSOR_LINE=0",
    "arm64": "same"
   },
   {
@@ -2890,7 +2913,7 @@
   },
   {
    "id": "list-priority",
-   "title": "The recording thread with 200 lists a frame at priority 45",
+   "title": "The threads that record command lists at priority 45",
    "status": "option",
    "commit": [
     "dbc96b1"
@@ -2901,7 +2924,7 @@
    "from": "by hand",
    "proof": "none",
    "evidence": "After ViceMac, whose 22.4 to 27.0 frames a second compare two different sessions",
-   "limits": "Not played. Priorities stay off until play shows a gain; `sides:10` compares within one session",
+   "limits": "Not played. In no profile but city-1080p until play shows a gain; `sides:10` compares within one session",
    "code": [
     [
      "crates/winmac-gpu/src/metal/list_priority.rs",
