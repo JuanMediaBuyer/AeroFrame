@@ -25,6 +25,25 @@ fn a_reading_wakes_no_more_helpers_than_it_has_bytes_for() {
     }
 }
 
+/// Small, odd and large levels: the same bytes as in one go, whoever does the bands.
+#[test]
+fn a_level_in_bands_is_the_level() {
+    for (width, height) in [(512u32, 512u32), (1024, 700), (1024, 1024), (2048, 1090)] {
+        use winmac_formats::texture::{Desc, Dimension, Swizzle};
+        let desc = Desc { dimension: Dimension::Tex2d, width, height, depth: 1, mips: 1, element_bytes: 4, block: 1, samples: 1, swizzle: Swizzle::SW_64KB_S };
+        let layout = Layout::new(&desc).expect("a layout");
+        let tiled: Vec<u8> = (0..layout.size as usize).map(|i| (i * 31 % 253) as u8).collect();
+        let row = width as usize * 4;
+        let mut expected = vec![0u8; row * height as usize];
+        layout.detile(&tiled, 0, 0, &mut expected, row, row * height as usize).unwrap();
+        for _ in 0..20 {
+            let mut found = vec![0xeeu8; expected.len()];
+            level(&layout, &tiled, (0, 0), &mut found, row, height).unwrap();
+            assert!(found == expected, "{width}x{height}");
+        }
+    }
+}
+
 fn work_of(b: &Bench, frame: u64) -> Vec<DirtyWork> {
     b.texs.iter().filter_map(|t| t.take_dirty(frame)).collect()
 }
@@ -246,6 +265,68 @@ fn time_a_city_burst() {
                 println!("{busy}+{streams} threads, {name}: take {}", told(&mut takes));
                 for (way, t) in WAYS.iter().zip(&mut times) {
                     println!("{busy}+{streams} threads, {name}: {way:?} {}", told(t));
+                }
+            }
+            end.store(true, Ordering::Relaxed);
+            threads.into_iter().for_each(|t| t.join().unwrap());
+        }
+    });
+}
+
+/// A large level in the global pool's four bands, as before, and in this thread's and its helpers', beside threads that
+/// want the cores. `t-ros.exe --ignored --nocapture time_a_large_level`
+#[test]
+#[ignore = "a timing"]
+fn time_a_large_level() {
+    use rayon::prelude::*;
+    use winmac_formats::texture::{Desc, Dimension, Swizzle};
+    // SAFETY: this thread's own pseudo handle.
+    unsafe {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL};
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+    }
+    let end = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for busy in [0usize, 24] {
+            end.store(false, Ordering::Relaxed);
+            let threads: Vec<_> = (0..busy)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let mut x = 1u64;
+                        while !end.load(Ordering::Relaxed) {
+                            let began = Instant::now();
+                            while began.elapsed() < Duration::from_millis(3) {
+                                (0..500).for_each(|i| x = std::hint::black_box(x.rotate_left(7) ^ i));
+                            }
+                            std::thread::sleep(Duration::from_millis(1));
+                        }
+                    })
+                })
+                .collect();
+            for side in [512u32, 1024] {
+                let desc = Desc { dimension: Dimension::Tex2d, width: side, height: side, depth: 1, mips: 1, element_bytes: 4, block: 1, samples: 1, swizzle: Swizzle::SW_64KB_S };
+                let layout = Layout::new(&desc).expect("a layout");
+                let tiled = vec![7u8; layout.size as usize];
+                let row = side as usize * 4;
+                let mut out = vec![0u8; row * side as usize];
+                let mut times = [const { Vec::new() }; 2];
+                for round in 0..300usize {
+                    std::thread::sleep(Duration::from_millis(2));
+                    let began = Instant::now();
+                    if round % 2 == 0 {
+                        let rows = side.div_ceil(4);
+                        out.par_chunks_mut(rows as usize * row)
+                            .enumerate()
+                            .try_for_each(|(i, dst)| layout.detile_rows_band(&tiled, 0, 0, dst, row, i as u32 * rows..(i as u32 + 1) * rows))
+                            .unwrap();
+                    } else {
+                        level(&layout, &tiled, (0, 0), &mut out, row, side).unwrap();
+                    }
+                    times[round % 2].push(began.elapsed().as_secs_f64() * 1e3);
+                }
+                for (name, t) in ["the pool's", "this thread's"].into_iter().zip(&mut times) {
+                    t.sort_unstable_by(f64::total_cmp);
+                    println!("{busy} busy, {} MiB, {name}: mean {:.3} ms, median {:.3}, P95 {:.3}", (side * side * 4) >> 20, t.iter().sum::<f64>() / t.len() as f64, t[t.len() / 2], t[t.len() * 95 / 100]);
                 }
             }
             end.store(true, Ordering::Relaxed);

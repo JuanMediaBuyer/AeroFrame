@@ -9,11 +9,12 @@
 //! sizes: one changed page of a large texture is little work. The same bytes are uploaded in every way.
 
 use super::*;
+use winmac_formats::texture::{Error as LayoutError, Layout};
 
 pub(super) static SIDE: crate::metal::letgo::Sided = crate::metal::letgo::Sided::new("WINMAC_METAL_UPLOAD_NEAR", "near", "");
 
 /// Up to this many bytes to read the submitting thread does alone.
-const ALONE: usize = 768 << 10;
+pub(super) const ALONE: usize = 768 << 10;
 
 /// Beyond that, about as many bytes a part. In the city of 30 December a submission read 2 MiB in seven parts, 2.6 ms of
 /// work in all, and the submitting thread waited 5.4 ms for it: with 15 threads ready and no core for them, each helper
@@ -51,6 +52,40 @@ pub(super) fn parts(work: &[DirtyWork], most: usize) -> usize {
 fn parts_of(bytes: usize, most: usize) -> usize {
     bytes.div_ceil(EACH).max(2).min(most)
 }
+
+/// The whole of a flat level of `height` rows and more than [`ALONE`] bytes, detiled as the readings are: in bands, which
+/// this thread does itself as far as no helper has begun them. The global pool did every level from 512 KiB on in four
+/// bands while the thread slept, so that a submission reading alone or with others still waited for sleepers.
+pub(super) fn level(layout: &Layout, tiled: &[u8], (mip, slice): (u32, u32), linear: &mut [u8], row: usize, height: u32) -> Result<(), LayoutError> {
+    let rows = (height.div_ceil(parts_of(linear.len(), 4) as u32) + 1) & !1;
+    let whole = Level { layout, tiled, linear: linear.as_mut_ptr(), len: linear.len() };
+    let bands = height.div_ceil(rows) as usize;
+    // `run` returns, or unwinds, after every band it handed out has ended, so what `whole` points to outlives them.
+    let done = assist::global().run(bands, move |band| {
+        let whole = &whole;
+        let from = band as u32 * rows;
+        let to = (from + rows).min(height);
+        let at = from as usize * row;
+        let end = if to == height { whole.len } else { to as usize * row };
+        assert!(at <= end && end <= whole.len);
+        // SAFETY: the level's memory, which lives through `run`; each band is run once and has rows of its own.
+        let (layout, tiled, out) = unsafe { (&*whole.layout, &*whole.tiled, std::slice::from_raw_parts_mut(whole.linear.add(at), end - at)) };
+        layout.detile_rows_band(tiled, mip, slice, out, row, from..to)
+    });
+    done.into_iter().collect()
+}
+
+struct Level {
+    layout: *const Layout,
+    tiled: *const [u8],
+    linear: *mut u8,
+    len: usize,
+}
+
+// SAFETY: `layout` and `tiled` are only read, and `linear` is written in bands that do not overlap (`level`).
+unsafe impl Send for Level {}
+// SAFETY: as above.
+unsafe impl Sync for Level {}
 
 pub(super) fn texels(dw: &DirtyWork) -> usize {
     let t = &dw.tex;

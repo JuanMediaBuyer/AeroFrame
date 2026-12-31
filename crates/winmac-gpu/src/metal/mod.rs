@@ -1459,6 +1459,7 @@ impl Metal {
             if let Some(line) = texture::near::line(frames) {
                 tracing::info!("{line}");
             }
+            tracing::info!("{}", texture::fit::line(frames));
             crate::mask_count::log(frames);
             if let Some(line) = crate::exception_sites::line(frames) {
                 tracing::info!("{line}");

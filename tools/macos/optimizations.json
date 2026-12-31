@@ -586,6 +586,29 @@
    "limits": "Not played"
   },
   {
+   "id": "staging-fit",
+   "title": "Upload memory of about the size used",
+   "status": "on",
+   "commit": [
+    "3d0d46f"
+   ],
+   "set": {
+    "WINMAC_METAL_STAGING_FIT": "1"
+   },
+   "evidence": "OFFLINE. A part of a reading took a chunk of 8 MiB for some hundred KiB, and a streamed level above 64 KiB a new buffer, cleared and released. In aeroframe-session-5B7F586F 0.30 to 0.36 GiB of buffers stood beside the title's streamed memory. 12 textures with a changed page: 16 MiB of staging memory before, 4 after; a level's buffer 15 to 18 us before, 0.3 to 2.7 after. The same texels, checked with new and used chunks and with readings that outgrow them. Idle chunks go back after 90 frames",
+   "code": [
+    [
+     "crates/winmac-gpu/src/metal/texture/fit.rs",
+     "WINMAC_METAL_STAGING_FIT"
+    ]
+   ],
+   "back": "WINMAC_METAL_STAGING_FIT=0",
+   "limits": "Not played yet. What it saves in play is in the log line \"metal staging memory\"",
+   "arm64": "same",
+   "proof": "offline",
+   "from": "profile"
+  },
+  {
    "id": "atomic-native",
    "title": "The GPU's own 64-bit image maxima",
    "status": "on",
@@ -1611,7 +1634,8 @@
    "needs": [
     "fsr4-inline",
     "upload-near",
-    "heap-compact"
+    "heap-compact",
+    "staging-fit"
    ],
    "back": "PROFILE=balanced-1080p",
    "arm64": "same"
@@ -1888,14 +1912,15 @@
    "title": "The submitting thread reads changed textures beside its helpers",
    "status": "on",
    "commit": [
-    "b104946"
+    "b104946",
+    "3d0d46f"
    ],
    "set": {
     "WINMAC_METAL_UPLOAD_NEAR": "1"
    },
    "from": "profile",
    "proof": "offline",
-   "evidence": "Taken up again on 30 December for a load it had not met: aeroframe-session-5B7F586F, 3 % of its windows at the 30 fps cap, 8.9 cores busy and 15 threads ready with none. In windows under 20 fps the submitting thread waited 5.5 ms a frame for 3.2 ms of reading, and a frame was 1.3 ms longer for each ms of uploads. New: one helper for each further 512 KiB in place of seven. OFFLINE. Rejected before by air-1226-201104, 1664x936, turns inside one session: -0.07 ms a frame (95 % -0.38 to +0.25), P95 -0.33 (-0.97 to +0.31). It does take 0.83 ms a frame off the upload, 1.26 while streaming, and the frame does not follow: that wait is not on the critical path. Offline with 14 threads busy: P95 2.1 to 0.56 ms, mean 0.68 to 0.40. Offline with the streaming stretches of air-1226-161515 as the load (0.4 to 3.8 MiB, 23 threads busy, two runs): P99 1.1 to 6.0 ms to 0.05 to 0.41, mean 0.21 to 0.66 to 0.05 to 0.33. In that session the submitting thread slept 1.6 ms a frame for helpers in such stretches, 2.8 in the worst third",
+   "evidence": "Taken up again on 30 December for a load it had not met: aeroframe-session-5B7F586F, 3 % of its windows at the 30 fps cap, 8.9 cores busy and 15 threads ready with none. In windows under 20 fps the submitting thread waited 5.5 ms a frame for 3.2 ms of reading, and a frame was 1.3 ms longer for each ms of uploads. New: one helper for each further 512 KiB in place of seven, and a level above 768 KiB is no longer cut into four bands for the global pool, which had the submitting thread asleep all the same: with 24 threads busy 1.08 to 0.06 ms for 1 MiB (P95 5.00 to 0.13) and 1.03 to 0.23 for 4 MiB (P95 4.73 to 0.36). OFFLINE. Rejected before by air-1226-201104, 1664x936, turns inside one session: -0.07 ms a frame (95 % -0.38 to +0.25), P95 -0.33 (-0.97 to +0.31). It does take 0.83 ms a frame off the upload, 1.26 while streaming, and the frame does not follow: that wait is not on the critical path. Offline with 14 threads busy: P95 2.1 to 0.56 ms, mean 0.68 to 0.40. Offline with the streaming stretches of air-1226-161515 as the load (0.4 to 3.8 MiB, 23 threads busy, two runs): P99 1.1 to 6.0 ms to 0.05 to 0.41, mean 0.21 to 0.66 to 0.05 to 0.33. In that session the submitting thread slept 1.6 ms a frame for helpers in such stretches, 2.8 in the worst third",
    "back": "WINMAC_METAL_UPLOAD_NEAR=0",
    "limits": "Not played in this form. What a frame gains is not measured: the older session had none at the cap",
    "code": [

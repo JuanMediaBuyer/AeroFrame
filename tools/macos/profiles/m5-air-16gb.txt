@@ -59,6 +59,10 @@ WINMAC_METAL_UPLOAD_NEAR=1
 # session, with the memory governor at its limit in 9 looks of 10 and 19 MB a frame unpacked by macOS. The textures are
 # copied on the GPU, a few a frame, every byte the same. Not played yet. 0: as before.
 WINMAC_METAL_HEAP_COMPACT=1
+# Upload memory of about the size used. Each part of a reading took 8 MiB and wrote some hundred KiB of it, and each
+# streamed level a new buffer, cleared before it was written: 0.3 GiB of resident buffers stood beside the title's own.
+# 12 changed textures take 4 MiB for 16, a level's buffer 0.3 to 3 us for 15 to 18. Not played yet. 0: as before.
+WINMAC_METAL_STAGING_FIT=1
 WINMAC_DSTORAGE_WORKERS=4
 WINMAC_DSTORAGE_ZLIB=1
 # Slots of plain buffer views from their records alone: 0.81 ms a frame less in a session of 70 minutes on this Mac

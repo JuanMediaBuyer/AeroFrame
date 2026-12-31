@@ -14,7 +14,7 @@ while read -r kv; do grep -qxF "$kv" "$work/play" || { echo "missing in play: $k
 no grep -qE 'HELPER_PRIORITY|RECORD_PRIORITY|RECORD_LIMIT|DRY_SPLIT|HEAP_EARLY|FENCE_WAIT|BARRIER_TRACK|REAP_IDLE|SPARE_TEXTURES|UPLOAD_AHEAD|DSTORAGE_NOCACHE|DSTORAGE_BEHIND|ARENA_AHEAD' "$work/play"
 clean WINMAC_AMBIENT_FLOOR=0.30 "$here/m5-air.sh" play WINMAC_RENDER_SCALE=0.50 > "$work/play"
 grep -qx WINMAC_AMBIENT_FLOOR=0.30 "$work/play"; grep -qx WINMAC_RENDER_SCALE=0.50 "$work/play"
-grep -qx WINMAC_METAL_LEAN_SYNC=1 "$work/play"; grep -qx WINMAC_METAL_UPLOAD_NEAR=1 "$work/play"; grep -qx WINMAC_METAL_HEAP_COMPACT=1 "$work/play"
+grep -qx WINMAC_METAL_LEAN_SYNC=1 "$work/play"; grep -qx WINMAC_METAL_UPLOAD_NEAR=1 "$work/play"; grep -qx WINMAC_METAL_HEAP_COMPACT=1 "$work/play"; grep -qx WINMAC_METAL_STAGING_FIT=1 "$work/play"
 # A profile over it, for play and for a measured session; the world stays the same, and so does the profile below.
 clean PROFILE=performance-720p "$here/m5-air.sh" play > "$work/play"
 grep -qx WINMAC_OUTPUT=1280x720 "$work/play"; grep -qx WINMAC_RENDER_SCALE=0.60 "$work/play"; grep -qx WINMAC_FSR4=1 "$work/play"

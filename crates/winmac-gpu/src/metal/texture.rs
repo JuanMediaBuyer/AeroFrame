@@ -18,6 +18,7 @@
 pub(crate) mod ahead;
 mod assist;
 pub(crate) mod near;
+pub(crate) mod fit;
 pub(crate) mod formats_viewed;
 
 use std::cell::RefCell;
@@ -1023,6 +1024,7 @@ pub(crate) fn evict_unused(frame: u64) {
         crate::list::metal::trim_rect_arenas(frame);
         crate::texback::trim_metal_free(frame);
     }
+    fit::trim(frame);
     let fixed = unused_b > UNUSED_HIGH || live_b + unused_b > TOTAL_HIGH;
     // Past the governor's target: the excess and its headroom (`governor::evict_goal`); 0 under it.
     let goal = super::governor::evict_goal(over);
@@ -3145,6 +3147,7 @@ pub(crate) fn drain_idle_front<T>(
 }
 
 fn release_raw_chunk(raw: RawChunk) {
+    fit::released(raw.len);
     if let Some(m) = super::metal() {
         m.release(raw.handle);
     }
@@ -3186,7 +3189,7 @@ fn pool(len: usize) -> Option<(&'static Mutex<VecDeque<(RawChunk, u64)>>, usize)
     match len {
         CHUNK_BYTES => Some((&FREE_CHUNKS, MAX_POOLED_CHUNKS)),
         SMALL_CHUNK_BYTES => Some((&FREE_SMALL, MAX_POOLED_SMALL)),
-        _ => None,
+        len => fit::pool(len),
     }
 }
 
@@ -3207,6 +3210,7 @@ impl StagingChunk {
         }
         let m = super::metal()?;
         if let Some(b) = m.new_buffer(size) {
+            fit::made(size);
             return Some(Self {
                 raw: Some(RawChunk { at: b.cpu as *mut u8, len: size, handle: b.handle, virtual_alloc: false }),
             });
@@ -3221,6 +3225,7 @@ impl StagingChunk {
             unsafe { VirtualFree(at.cast(), 0, MEM_RELEASE) };
             return None;
         };
+        fit::made(size);
         Some(Self { raw: Some(RawChunk { at, len: size, handle: w.handle, virtual_alloc: true }) })
     }
 
@@ -3260,7 +3265,10 @@ impl StagingBatch {
             if let Some((old, _)) = self.current.take() {
                 self.done.push(old);
             }
-            let chunk = StagingChunk::acquire(aligned)?;
+            let chunk = match fit::next(aligned, self.done.len()) {
+                Some(size) => StagingChunk::sized(size)?,
+                None => StagingChunk::acquire(aligned)?,
+            };
             self.current = Some((chunk, 0));
         }
         let (chunk, used) = self.current.as_mut()?;
@@ -3306,7 +3314,7 @@ unsafe impl Sync for Staging {}
 
 /// `bytes` of staging memory for the GPU to read from.
 pub(crate) fn stage(bytes: usize) -> Option<(Handle, *mut u8, Staging)> {
-    let chunk = StagingChunk::sized(bytes.max(1).next_multiple_of(SMALL_CHUNK_BYTES))?;
+    let chunk = StagingChunk::sized(fit::whole(bytes).unwrap_or_else(|| bytes.max(1).next_multiple_of(SMALL_CHUNK_BYTES)))?;
     let raw = chunk.raw();
     let (handle, at) = (raw.handle, raw.at);
     Some((handle, at, Staging { _chunks: vec![chunk], _late: None, _page_patches: None }))
@@ -4572,7 +4580,14 @@ impl MetalTexture {
                 };
                 // SAFETY: `batch.alloc(sub_bytes)` returned a unique slice of at least `sub_bytes`.
                 let linear = unsafe { std::slice::from_raw_parts_mut(ptr, sub_bytes) };
-                let detile_res = if depth == 1 && sub_bytes >= (512 << 10) && info.height >= 128 && row > 0 {
+                let detile_res = if near::SIDE.on() {
+                    let banded = depth == 1 && sub_bytes > near::ALONE && info.height >= 128 && row > 0;
+                    if banded {
+                        near::level(layout, tiled, (mip, slice), linear, row as usize, info.height)
+                    } else {
+                        layout.detile(tiled, mip, slice, linear, row as usize, image as usize)
+                    }
+                } else if depth == 1 && sub_bytes >= (512 << 10) && info.height >= 128 && row > 0 {
                     // Split large 2D frames (e.g. 1920x1088 video textures) across rayon workers.
                     let band_rows = (info.height.div_ceil(4) + 1) & !1;
                     let chunk_bytes = band_rows as usize * row as usize;
