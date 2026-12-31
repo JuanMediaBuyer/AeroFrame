@@ -75,7 +75,16 @@ struct ReportTests {
             // No profile and no page holds the frame rate down.
             precondition(!env.keys.contains { $0.contains("FPS_LIMIT") || $0.contains("FPS_CAP") || $0.contains("MAX_FPS") })
         }
-        precondition(Set(GameProfile.allCases.map(\.file)).count == 3 && Settings().look == .balanced)
+        precondition(Set(GameProfile.allCases.map(\.file)).count == GameProfile.allCases.count && Settings().look == .balanced)
+        // The city's: Balanced's picture from a little less, and the Neural Engine only where it is prepared.
+        precondition(lines[.city]!["WINMAC_TITLE_SET"] == lines[.balanced]!["WINMAC_TITLE_SET"] && lines[.balanced]!["WINMAC_REDSTONE_NEURAL"] == nil)
+        for ready in [false, true] {
+            Settings.plan = LaunchPlan(tuned: true, fsrInstalled: true, fsrNative: true, redstoneInstalled: true, neuralReady: ready, lines: lines)
+            s = Settings()
+            s.look = .city
+            let said = Dictionary(uniqueKeysWithValues: s.summary)
+            precondition(said["Render scale"] == "46%" && said["Frame generation"] == "AMD Redstone 2× · " + (ready ? "Neural Engine" : "GPU") && s.changedPicture.isEmpty)
+        }
         s = Settings()
         func row(_ name: String) -> String { s.summary.first { $0.0 == name }!.1 }
         precondition(row("Resolution") == "1920 × 1080" && row("Render scale") == "50%" && row("Upscaling") == "FSR 4 Lite" && row("Frame generation") == "AMD Redstone 2× · GPU" && row("Runtime") == "Rosetta 2")

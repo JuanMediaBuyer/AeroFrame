@@ -15,6 +15,7 @@ Measured from the logs of real play on **one** Mac, a MacBook Air M5 (8 GPU core
 | Profile | Output, rendered at | Native FPS | Displayed FPS | Played |
 |---|---|---|---|---|
 | **Balanced** (recommended) | 1920×1080, 50 % | 25 | 45 with AMD Redstone | about 10 minutes; a lighter version of it 73 minutes |
+| **City Performance** (experimental) | 1920×1080, 46 % | not measured | not measured | not yet; Balanced for dense traffic, which there fell to 16 to 20 native FPS |
 | **Performance** | 1280×720, 60 % | 25 to 27 | the same: no frame generation at this size | 74 minutes |
 | **Fidelity** (experimental) | 1920×1080, 50 %, more of the console's detail | not measured | not measured | not yet |
 

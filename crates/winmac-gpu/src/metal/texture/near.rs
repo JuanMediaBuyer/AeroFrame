@@ -1,4 +1,4 @@
-//! mac (`WINMAC_METAL_UPLOAD_NEAR`; off): who reads and detiles a submission's changed textures.
+//! mac (`WINMAC_METAL_UPLOAD_NEAR`; off unless set, on in the 16 GB Air's profile): who reads and detiles a submission's changed textures.
 //!
 //! The global pool did it all while the submitting thread slept ([`Way::Pool`]). In play most of that time was not the
 //! work: 9 of 23 dirty textures a frame had other bytes, and the time hardly followed their number. It was the way to
@@ -14,6 +14,11 @@ pub(super) static SIDE: crate::metal::letgo::Sided = crate::metal::letgo::Sided:
 
 /// Up to this many bytes to read the submitting thread does alone.
 const ALONE: usize = 768 << 10;
+
+/// Beyond that, about as many bytes a part. In the city of 30 December a submission read 2 MiB in seven parts, 2.6 ms of
+/// work in all, and the submitting thread waited 5.4 ms for it: with 15 threads ready and no core for them, each helper
+/// woken is one more in that queue, and the last one still at its part is waited for.
+const EACH: usize = 512 << 10;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Way {
@@ -36,6 +41,15 @@ pub(super) fn way(work: &[DirtyWork]) -> Way {
 pub(super) fn bytes(dw: &DirtyWork) -> usize {
     let whole = dw.tex.layout.as_ref().map_or(0, |l| l.size as usize);
     if dw.tried && dw.tracked { dw.copy.iter().map(|&(from, to)| to - from).sum::<usize>().min(whole) } else { whole }
+}
+
+/// The parts of a [`Way::Shared`] reading, the submitting thread's own among them; at most `most`.
+pub(super) fn parts(work: &[DirtyWork], most: usize) -> usize {
+    parts_of(work.iter().map(bytes).sum(), most)
+}
+
+fn parts_of(bytes: usize, most: usize) -> usize {
+    bytes.div_ceil(EACH).max(2).min(most)
 }
 
 pub(super) fn texels(dw: &DirtyWork) -> usize {

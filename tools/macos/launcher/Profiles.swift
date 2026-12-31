@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The three game profiles, and what they stand for on this Mac. On the M5 Air with 16 GB each is a file of
+// The four game profiles, and what they stand for on this Mac. On the M5 Air with 16 GB each is a file of
 // tools/macos/profiles over m5-air-16gb.txt, which the launch scripts apply; on any other Mac a few cautious choices.
 import Foundation
 
 enum GameProfile: String, CaseIterable, Codable {
-    case balanced, performance, fidelity
+    case balanced, city, performance, fidelity
 
-    var title: String { rawValue.capitalized }
+    var title: String { self == .city ? "City Performance" : rawValue.capitalized }
     var tag: String {
         switch self {
         case .balanced: "Recommended"
+        case .city: "For dense traffic"
         case .performance: "Higher FPS"
         case .fidelity: "Better visuals"
         }
@@ -17,6 +18,7 @@ enum GameProfile: String, CaseIterable, Codable {
     var icon: String {
         switch self {
         case .balanced: "circle.lefthalf.filled"
+        case .city: "building.2"
         case .performance: "gauge.with.dots.needle.67percent"
         case .fidelity: "sparkles"
         }
@@ -25,6 +27,7 @@ enum GameProfile: String, CaseIterable, Codable {
     var file: String {
         switch self {
         case .balanced: "balanced-1080p"
+        case .city: "city-1080p"
         case .performance: "performance-720p"
         case .fidelity: "fidelity-1080p"
         }
@@ -34,11 +37,12 @@ enum GameProfile: String, CaseIterable, Codable {
     var evidence: String {
         switch self {
         case .balanced: "Played for about ten minutes on a MacBook Air M5: 25 native FPS, 45 displayed with AMD Redstone. A lighter version of it held the same for 73 minutes."
+        case .city: "Experimental: Balanced for driving through dense traffic, with a slightly softer picture, Redstone on the Neural Engine and less memory held. Same crowds, traffic, light and textures. Not played yet."
         case .performance: "Played for 74 minutes on a MacBook Air M5 without frame generation: 25 to 27 native FPS, with a softer picture. AMD Redstone needs 1920 × 1080 or more, so frame generation is off here unless you choose MetalFX."
         case .fidelity: "Experimental: more light, shadow, water and grass detail. Not played yet, so expect fewer native FPS than Balanced."
         }
     }
-    var tested: Bool { self != .fidelity }
+    var tested: Bool { self != .fidelity && self != .city }
 
     /// On a Mac without measured settings. Frame generation and ray tracing wait to be chosen.
     var cautious: [String: String] {
@@ -56,6 +60,8 @@ struct LaunchPlan {
     var fsrInstalled = false
     var fsrNative = false
     var redstoneInstalled = false
+    /// Redstone's networks are prepared for the Neural Engine; without that a profile that asks for it gets the GPU.
+    var neuralReady = false
     /// The profiles' lines, by profile: only to show them, the scripts read the files themselves.
     var lines: [GameProfile: [String: String]] = [:]
 
@@ -94,6 +100,7 @@ extension Settings {
         if key == upscaler.id { return plan.upscaler }
         if key == displayFrameGeneration.id { return redstoneFits ? plan.frameGeneration : "0" }
         if key == "WINMAC_FG_PICTURES" { return nil }
+        if key == "WINMAC_REDSTONE_NEURAL", !plan.neuralReady { return nil }
         return plan.tuned ? plan.lines[look]?[key] : look.cautious[key]
     }
 
@@ -147,7 +154,7 @@ extension Settings {
         let up = values[upscaler.id] ?? planned(upscaler.id) ?? "fsr4-lite"
         let times = values["WINMAC_FG_PICTURES"] ?? "2"
         let generation = switch frameGenerator {
-        case "redstone": "AMD Redstone \(times)×" + (values["WINMAC_REDSTONE_NEURAL"] == "1" ? " · Neural Engine" : " · GPU")
+        case "redstone": "AMD Redstone \(times)×" + ((values["WINMAC_REDSTONE_NEURAL"] ?? planned("WINMAC_REDSTONE_NEURAL")) == "1" ? " · Neural Engine" : " · GPU")
         case "1": "MetalFX 2×"
         default: "Off"
         }

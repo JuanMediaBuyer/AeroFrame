@@ -62,7 +62,7 @@ final class Session: ObservableObject {
     func findComponents() {
         guard !profile.external else { return }
         Settings.plan = LaunchPlan(tuned: profile.mac != nil, fsrInstalled: Settings.fsrInstalled(root: root, arm64: settings.wineArm64),
-                                   fsrNative: Settings.fsrNative, redstoneInstalled: Settings.redstoneInstalled(), lines: profileLines)
+                                   fsrNative: Settings.fsrNative, redstoneInstalled: Settings.redstoneInstalled(), neuralReady: neuralReady, lines: profileLines)
         objectWillChange.send()
     }
     /// The Neural Engine's networks passed their test at the output size chosen (tools/macos/redstone/neural.sh).

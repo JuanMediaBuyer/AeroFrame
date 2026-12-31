@@ -15,7 +15,7 @@ sed -i '' '/^WINMAC_METAL_LEAN_SYNC=1$/d' "$work/t/$air"; fails 'lean-sync: the 
 cp "$root/$air" "$work/t/$air"; sed -i '' 's/^WINMAC_SHADER_CLEAN_PASSES=32095$/WINMAC_SHADER_CLEAN_PASSES=31/' "$work/t/$air"; fails 'clean-32095: the profile has WINMAC_SHADER_CLEAN_PASSES=31'
 cp "$root/$air" "$work/t/$air"; echo WINMAC_METAL_HEAP_EARLY=1 >> "$work/t/$air"; fails 'heap-early is rejected and the profile has'
 cp "$root/$air" "$work/t/$air"; echo WINMAC_METAL_SERIAL_NO_BARRIER=1 >> "$work/t/$air"; fails 'no-barriers is forbidden and the profile has'
-cp "$root/$air" "$work/t/$air"; echo WINMAC_METAL_UPLOAD_NEAR=1 >> "$work/t/$air"; fails 'upload-near is rejected and the profile has'
+cp "$root/$air" "$work/t/$air"; echo WINMAC_METAL_UPLOAD_AHEAD=1 >> "$work/t/$air"; fails 'upload-ahead is rejected and the profile has'
 cp "$root/$air" "$work/t/$air"; mv "$work/t/tools/macos/patches-wine12/ntdll-try-leaves-signal-mask.patch" "$work/kept.patch"; fails 'wine-signal-mask: _longjmp is gone from tools/macos/patches-wine12'; mv "$work/kept.patch" "$work/t/tools/macos/patches-wine12/ntdll-try-leaves-signal-mask.patch"
 cp "$root/$air" "$work/t/$air"; echo WINMAC_SOMETHING_NEW=1 >> "$work/t/$air"; fails "profile's WINMAC_SOMETHING_NEW is in no entry"
 cp "$root/$air" "$work/t/$air"; sed -i '' 's/mac_profile_apply/true/' "$work/t/tools/macos/repro-native.sh"; fails 'one-profile: mac_profile_apply is gone'

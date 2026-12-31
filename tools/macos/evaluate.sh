@@ -10,7 +10,8 @@
 # From minute 5 to 35 a change takes turns, off (A) and on (B), in the order A B B A:
 #   WINMAC_METAL_EVICT_WALK   16 s each: unused textures are looked for a few at every present, not all in one frame of 15.
 #                             On in the profile, so it stays on after the turns. Its line "step from frame to frame" is the one to read
-# WINMAC_METAL_UPLOAD_NEAR and WINMAC_DSTORAGE_BEHIND took turns here until 26 December: no shorter frame, so both are off.
+# WINMAC_METAL_UPLOAD_NEAR and WINMAC_DSTORAGE_BEHIND took turns here until 26 December: no shorter frame. The second is off; the first
+# is on again since the 30th, for a load that session did not have (profiles/m5-air-16gb.txt).
 # Turns at the 30 fps cap tell nothing and are left out.
 # Play where it is slow: driving through the city with traffic says most. Leave the menu's settings as they are for those
 # minutes: what is changed there is told and its time left out.

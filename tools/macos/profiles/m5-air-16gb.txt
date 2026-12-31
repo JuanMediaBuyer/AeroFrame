@@ -49,6 +49,16 @@ WINMAC_METAL_PRESENT_FILTER=cubic
 # instead of `highest`: 0.36 ms a frame less (95 % 0.01 to 0.71) and 1.67 less at a turn's P95 (0.93 to 2.41) in a session
 # of 77 minutes on this Mac (eval-1222-200455). Four streaming threads.
 WINMAC_METAL_SUBMIT_PRIORITY=critical
+# The submitting thread reads and detiles changed textures itself, beside no more helpers than there are bytes for, and
+# waits for none that has no core yet. Rejected on 26 December in a session with 57 % of its frames at the 30 fps cap; taken
+# up again on the 30th, when a session (aeroframe-session-5B7F586F) had 3 % there and 15 threads ready with no core: 5.5 ms
+# of waiting for 3.2 ms of work, a frame 1.3 ms longer for each ms of uploads while the GPU stood still. The same bytes are
+# uploaded. Not played yet in this form. 0: as before.
+WINMAC_METAL_UPLOAD_NEAR=1
+# Nearly empty heaps of streamed textures are emptied and given back: 350 to 550 MiB of 2 GiB stood wired and unused in that
+# session, with the memory governor at its limit in 9 looks of 10 and 19 MB a frame unpacked by macOS. The textures are
+# copied on the GPU, a few a frame, every byte the same. Not played yet. 0: as before.
+WINMAC_METAL_HEAP_COMPACT=1
 WINMAC_DSTORAGE_WORKERS=4
 WINMAC_DSTORAGE_ZLIB=1
 # Slots of plain buffer views from their records alone: 0.81 ms a frame less in a session of 70 minutes on this Mac

@@ -17,6 +17,14 @@ fn parts_are_balanced_and_hold_each_texture_once() {
     assert_eq!(shares(&[7], 1), [[0]]);
 }
 
+#[test]
+fn a_reading_wakes_no_more_helpers_than_it_has_bytes_for() {
+    const MIB: usize = 1 << 20;
+    for (bytes, most, parts) in [(ALONE + 1, 8, 2), (2 * MIB, 8, 4), (3 * MIB + 1, 8, 7), (64 * MIB, 8, 8), (64 * MIB, 3, 3), (MIB, 2, 2)] {
+        assert_eq!(parts_of(bytes, most), parts, "{bytes} bytes, at most {most}");
+    }
+}
+
 fn work_of(b: &Bench, frame: u64) -> Vec<DirtyWork> {
     b.texs.iter().filter_map(|t| t.take_dirty(frame)).collect()
 }

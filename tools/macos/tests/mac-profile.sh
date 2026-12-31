@@ -69,6 +69,11 @@ for v in WINMAC_OUTPUT=1920x1080 WINMAC_RENDER_SCALE=0.50 WINMAC_SHADOW_DETAIL=1
 # The one between: the clear one, and three groups of the title's own settings.
 start mid "$repro" PROFILE=balanced-1080p; diff <(engine clear | grep -v '^WINMAC_TITLE_SET=') <(engine mid | grep -v '^WINMAC_TITLE_SET=')
 grep -q '^WINMAC_TITLE_SET=ssro_sample_count=2,lighting_quality=1,shadow_soft' "$work/mid"; no grep -qE '^WINMAC_TITLE_SET=.*(water|volum|grass|lod_scale|draw_scale)' "$work/mid"
+# The city's: the balanced one with four lines of its own, and nothing taken from the world or its light.
+start city "$repro" PROFILE=city-1080p; own='^WINMAC_(RENDER_SCALE|UPSCALER_MODE|REDSTONE_NEURAL|METAL_LAZY_STEP_MB)='
+diff <(sort "$work/mid" | grep -E '^WINMAC_' | grep -vE "$own") <(sort "$work/city" | grep -E '^WINMAC_' | grep -vE "$own")
+for v in RENDER_SCALE=0.46 REDSTONE_NEURAL=1 METAL_LAZY_STEP_MB=4; do has city "WINMAC_$v"; done
+no grep -qE '^WINMAC_(REDSTONE_NEURAL|METAL_LAZY_STEP_MB)=' "$work/mid"; has mid WINMAC_RENDER_SCALE=0.50
 # The dearer one: all of the clear one, and more behind it.
 start dear "$repro" PROFILE=fidelity-1080p; has clear WINMAC_DEPTH16_BIAS=1; has dear WINMAC_FULL_SUN_SHADOWS=1; no grep -q '^WINMAC_FULL_SUN_SHADOWS=' "$work/clear"
 [ -z "$(comm -23 <(engine clear | grep -v '^WINMAC_TITLE_SET=') <(engine dear))" ]

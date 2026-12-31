@@ -561,16 +561,16 @@
   {
    "id": "heap-compact",
    "title": "Nearly empty heaps of streamed textures are emptied and given back",
-   "status": "option",
+   "status": "on",
    "commit": [
     "e1ef4e5"
    ],
    "set": {
     "WINMAC_METAL_HEAP_COMPACT": "1"
    },
-   "from": "by hand",
+   "from": "profile",
    "proof": "offline",
-   "evidence": "In 90 minutes of play 0.34 to 0.99 GiB of the texture heaps was resident and unused (0.6 on average). That session's textures, counts and lifetimes again without the title: 404 MiB unused before, 95 after, for 0.4 MiB moved a second. 39,293 textures moved while 295,000 changes ran on two threads: every byte its own. Not played",
+   "evidence": "In 90 minutes of play 0.34 to 0.99 GiB of the texture heaps was resident and unused (0.6 on average). That session's textures, counts and lifetimes again without the title: 404 MiB unused before, 95 after, for 0.4 MiB moved a second. 39,293 textures moved while 295,000 changes ran on two threads: every byte its own. On since aeroframe-session-5B7F586F: 350 to 550 MiB of 2 GiB unused, the governor over its target in 1,017 of 1,138 looks, 19 MB a frame unpacked by macOS in windows under 20 fps",
    "code": [
     [
      "crates/winmac-gpu/src/mips/compact.rs",
@@ -582,7 +582,8 @@
     ]
    ],
    "back": "WINMAC_METAL_HEAP_COMPACT=0",
-   "arm64": "same"
+   "arm64": "same",
+   "limits": "Not played"
   },
   {
    "id": "atomic-native",
@@ -1594,6 +1595,28 @@
    "arm64": "same"
   },
   {
+   "id": "city-1080p",
+   "title": "City Performance: the balanced picture from 46 %, Redstone on the Neural Engine, smaller memory steps",
+   "status": "option",
+   "commit": [],
+   "set": {
+    "WINMAC_RENDER_SCALE": "0.46",
+    "WINMAC_REDSTONE_NEURAL": "1",
+    "WINMAC_METAL_LAZY_STEP_MB": "4"
+   },
+   "from": "profiles/city-1080p.txt",
+   "proof": "none",
+   "evidence": "For windows under 20 fps in aeroframe-session-5B7F586F. The render scale: 2 to 2.6 ms of GPU time by the rule of 25 to 32 ms a megapixel, not measured; sessions at 48 and 50 % did not tell the two apart. The others: redstone-neural and lazy-step. Light, shadows and materials stay balanced-1080p's: over six sessions, at a like number of slots, they took 0.35 ms of GPU time a frame by regression (at 60,000 to 75,000 slots 40.4 and 40.5 ms without, 40.4 and 40.9 with)",
+   "limits": "Not played",
+   "needs": [
+    "fsr4-inline",
+    "upload-near",
+    "heap-compact"
+   ],
+   "back": "PROFILE=balanced-1080p",
+   "arm64": "same"
+  },
+  {
    "id": "smooth-gradients",
    "title": "No steps added to gradients at the window",
    "status": "option",
@@ -1863,17 +1886,25 @@
   {
    "id": "upload-near",
    "title": "The submitting thread reads changed textures beside its helpers",
-   "status": "rejected",
+   "status": "on",
    "commit": [
     "b104946"
    ],
    "set": {
     "WINMAC_METAL_UPLOAD_NEAR": "1"
    },
-   "from": "never on",
-   "proof": "play",
-   "evidence": "air-1226-201104, 1664x936, turns inside one session: -0.07 ms a frame (95 % -0.38 to +0.25), P95 -0.33 (-0.97 to +0.31). It does take 0.83 ms a frame off the upload, 1.26 while streaming, and the frame does not follow: that wait is not on the critical path. Offline with 14 threads busy: P95 2.1 to 0.56 ms, mean 0.68 to 0.40. Offline with the streaming stretches of air-1226-161515 as the load (0.4 to 3.8 MiB, 23 threads busy, two runs): P99 1.1 to 6.0 ms to 0.05 to 0.41, mean 0.21 to 0.66 to 0.05 to 0.33. In that session the submitting thread slept 1.6 ms a frame for helpers in such stretches, 2.8 in the worst third",
-   "back": "as it is: off"
+   "from": "profile",
+   "proof": "offline",
+   "evidence": "Taken up again on 30 December for a load it had not met: aeroframe-session-5B7F586F, 3 % of its windows at the 30 fps cap, 8.9 cores busy and 15 threads ready with none. In windows under 20 fps the submitting thread waited 5.5 ms a frame for 3.2 ms of reading, and a frame was 1.3 ms longer for each ms of uploads. New: one helper for each further 512 KiB in place of seven. OFFLINE. Rejected before by air-1226-201104, 1664x936, turns inside one session: -0.07 ms a frame (95 % -0.38 to +0.25), P95 -0.33 (-0.97 to +0.31). It does take 0.83 ms a frame off the upload, 1.26 while streaming, and the frame does not follow: that wait is not on the critical path. Offline with 14 threads busy: P95 2.1 to 0.56 ms, mean 0.68 to 0.40. Offline with the streaming stretches of air-1226-161515 as the load (0.4 to 3.8 MiB, 23 threads busy, two runs): P99 1.1 to 6.0 ms to 0.05 to 0.41, mean 0.21 to 0.66 to 0.05 to 0.33. In that session the submitting thread slept 1.6 ms a frame for helpers in such stretches, 2.8 in the worst third",
+   "back": "WINMAC_METAL_UPLOAD_NEAR=0",
+   "limits": "Not played in this form. What a frame gains is not measured: the older session had none at the cap",
+   "code": [
+    [
+     "crates/winmac-gpu/src/metal/texture/near.rs",
+     "fn parts_of("
+    ]
+   ],
+   "arm64": "same"
   },
   {
    "id": "dstorage-behind",
@@ -2377,8 +2408,8 @@
    },
    "from": "by hand",
    "proof": "offline",
-   "evidence": "After HybridMac (6e656f73, issue 73), here in a native program beside the bridge, since macOS gives the Neural Engine to nobody under Rosetta. On this Mac: 5.5 ms for both networks, within 8.0 for 99 of 100, 35 MB; as x86-64 and as arm64 equally far off the right picture as by the graphics chip, 0.08 of 255 between them; the graphics chip's own way the same byte for byte as before",
-   "limits": "With Redstone chosen. Not played; the GPU time it frees is not measured here. Pictures reach the screen some milliseconds later. Needs tools/macos/redstone/neural.sh once for each output size and after an update of macOS",
+   "evidence": "After HybridMac (6e656f73, issue 73), here in a native program beside the bridge, since macOS gives the Neural Engine to nobody under Rosetta. On this Mac: 5.5 ms for both networks, within 8.0 for 99 of 100, 35 MB; as x86-64 and as arm64 equally far off the right picture as by the graphics chip, 0.08 of 255 between them; the graphics chip's own way the same byte for byte as before. In play on 30 December (air-1230-163414 and aeroframe-session-5B7F586F, switched in F10 within each, a like load by regression, not in turns): the graphics chip 3.2 ms (0.2 to 5.8) and 3.9 ms (3.1 to 4.6) a frame less, 3.3 to 3.8 in each class of slots of the second; the frame 4.0 and 3.1 ms less where uploads took under 3 ms, 0.4 (-0.5 to 1.5) over all of the session the processor held back",
+   "limits": "With Redstone chosen. Off by default; on in profiles/city-1080p.txt. Pictures reach the screen 5 to 10 ms later. Needs tools/macos/redstone/neural.sh once for each output size and after an update of macOS",
    "code": [
     [
      "tools/metal/bridge/redstone-acts.h",

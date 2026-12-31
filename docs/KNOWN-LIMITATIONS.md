@@ -5,11 +5,11 @@
 **The final build has not been played yet.** The figures in the README come from sessions on 28 and 29 December 2026. Later changes, among them 3× and 4× frame generation and the Neural Engine option, are compiled and checked but not played.
 
 **Frame rate**
-- About 25 native FPS on the MacBook Air M5, not a steady 30. Dense city streets are the slowest.
+- About 25 native FPS on the MacBook Air M5, not a steady 30. Dense city streets are the slowest: a drive on 30 December spent 27 % of its time under 20. Later changes aim at that and have not been played.
 - A fanless Mac slows down as it warms up.
 - Frame generation raises displayed FPS only, adds some delay, and can show faults around fast objects and thin lines.
 - AMD Redstone needs an output of 1920×1080 or more, so the Performance profile (1280×720) runs without frame generation. MetalFX can be chosen there.
-- 3×, 4× and the Neural Engine option are experimental and off by default.
+- 3×, 4× and the Neural Engine option are experimental and off by default; City Performance has the Neural Engine on where it is prepared.
 
 **Picture**
 - The Air profiles use half the game's crowds and traffic, 70 % of its draw distance and its low preset, with some settings put back by Balanced and more by Fidelity. That is a trade for frame rate; **Graphics → World** changes it.

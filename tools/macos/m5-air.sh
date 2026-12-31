@@ -9,7 +9,7 @@
 # WINMAC_WINE_ARM64=1 in front of play or show: the native ARM64 runtime of this checkout in Rosetta's place, same settings.
 # PROFILE=<name> in front of play or show: profiles/<name>.txt over all that (performance-720p, steady-936p, fidelity-720p,
 # quality-050, clear-1080p: 1920x1080 by FSR 4 and Redstone, clearer and with more to see in the dark; balanced-1080p,
-# fidelity-1080p: with more of the console's own levels; clear-1152p, clear-1296p, clear-1440p: the same at 2048x1152, 2304x1296, 2560x1440).
+# fidelity-1080p: with more of the console's own levels; city-1080p: balanced-1080p for dense traffic; clear-1152p, clear-1296p, clear-1440p: the same at 2048x1152, 2304x1296, 2560x1440).
 # A switch is adopted only if its whole 95 % interval lies below zero; the rest stay off.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"

@@ -8,7 +8,7 @@ The first release under the name AeroFrame. Its engine is a modified WinMac 0.1.
 
 **New in AeroFrame**
 - A new launcher: Play, Graphics, Performance, Controls, Logs, Support and About, with an original icon and design.
-- Hardware detection (chip, GPU cores, memory) and three game profiles: Balanced, Performance and Fidelity. Cautious settings on Macs that were not tested.
+- Hardware detection (chip, GPU cores, memory) and four game profiles: Balanced, City Performance, Performance and Fidelity. Cautious settings on Macs that were not tested.
 - Benchmark export in two clicks, with native, generated and displayed FPS kept apart.
 - Clean logs to share: names, folders, addresses, serial numbers and keys are taken out.
 - Setup for AMD Redstone, and for its networks on the Neural Engine, in the launcher.
@@ -20,6 +20,7 @@ The first release under the name AeroFrame. Its engine is a modified WinMac 0.1.
 - FSR 4 Lite at output sizes up to 2560×1440.
 - AMD Redstone frame generation at 2× (3× and 4× to choose) without a limit on native FPS.
 - Motion blur, depth of field and heat haze off by default.
+- Driving through the dense city: the thread every frame waits for no longer waits for helpers that have no core yet (`WINMAC_METAL_UPLOAD_NEAR`), and nearly empty texture memory goes back to macOS (`WINMAC_METAL_HEAP_COMPACT`). Not played yet.
 - The reflections of metal and other opaque surfaces no longer keep patches of an earlier frame (`WINMAC_METAL_REFLECT_CLEAR`; not played yet).
 
 **Removed**

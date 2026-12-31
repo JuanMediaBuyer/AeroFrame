@@ -1863,6 +1863,7 @@ fn detile_as(way: near::Way, work: Vec<DirtyWork>, stream: &mut Stream) -> Vec<S
     } else {
         let workers = work.len().min(rayon::current_num_threads().clamp(2, 8));
         let near = way == near::Way::Shared;
+        let workers = if near { near::parts(&work, workers) } else { workers };
         let buckets = near::buckets(&work, workers, |dw| if near { near::bytes(dw) } else { near::texels(dw) });
         let helpers = if near { Some(assist::global()) } else { assist::pool() };
         if let Some(pool) = helpers {

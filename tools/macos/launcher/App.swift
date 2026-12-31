@@ -367,7 +367,7 @@ struct Launcher: View {
                                 ? s.settings.runtimeLabel(value, label, arm64Installed: s.arm64Installed, crossArch: s.arm64CrossArch)
                                 : opt.id == displayFrameGeneration.id
                                 ? s.settings.frameGenerationLabel(value, label, redstoneInstalled: Settings.redstoneInstalled())
-                                : opt.id == "WINMAC_REDSTONE_NEURAL" && !s.neuralReady ? "On (not prepared)"
+                                : opt.id == "WINMAC_REDSTONE_NEURAL" && value == "1" && !s.neuralReady ? "On (not prepared)"
                                 : s.settings.upscalerLabel(value, label, fsrInstalled: fsr, reducedGrid: grid)
                             let runtimeDisabled = opt.id == wineRuntime.id && (
                                 (value == "arm64-crossarch" && (!s.arm64Installed || !s.arm64CrossArch))
@@ -377,7 +377,7 @@ struct Launcher: View {
                                           || (!fsr && value.hasPrefix("fsr4-"))
                                           || (!grid && Settings.needsReducedGrid(value))
                                           || (value == "redstone" && (!Settings.redstoneInstalled() || !s.settings.redstoneFits))
-                                          || (opt.id == "WINMAC_REDSTONE_NEURAL" && !s.neuralReady)
+                                          || (opt.id == "WINMAC_REDSTONE_NEURAL" && value == "1" && !s.neuralReady)
                                           || runtimeDisabled)
                         }
                     }.labelsHidden().fixedSize().frame(width: 230, alignment: .trailing).disabled(!active.contains(opt.id))
