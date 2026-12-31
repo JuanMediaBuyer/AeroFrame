@@ -123,6 +123,19 @@ mod tests {
         let (axes, maps, sun) = super::light(&super::test_constants([0.0, 0.8, -0.6], [20.0, 60.0, 200.0])).expect("a light");
         assert!((sun[1] + 0.8).abs() < 1e-6 && (sun[2] - 0.6).abs() < 1e-6, "{sun:?}");
         assert!((maps[2][0] - 0.005).abs() < 1e-9 && axes[0][0].abs() > 0.99);
+        // One as the title has it in play, fifteen degrees over the horizon.
+        let mut b = [0u8; super::LIGHT_BYTES];
+        let (along, x) = ([0.8744f32, 0.4119, -0.2565], [0.4262f32, -0.9046, 0.0]);
+        for axis in 0..3 {
+            b[axis * 16..][..4].copy_from_slice(&x[axis].to_le_bytes());
+            b[axis * 16 + 8..][..4].copy_from_slice(&along[axis].to_le_bytes());
+            for (at, v) in [(0x90, [0.08171f32, 0.04524, 0.009351][axis]), (0xd0, [0.5705, 0.4301, 0.335][axis])] {
+                b[at + axis * 16..][..4].copy_from_slice(&v.to_le_bytes());
+                b[at + 4 + axis * 16..][..4].copy_from_slice(&v.to_le_bytes());
+            }
+        }
+        let (_, maps, sun) = super::light(&b).expect("the title's light");
+        assert!((sun[2] - 0.2565).abs() < 1e-3 && maps[2] == [0.009351, 0.009351, 0.335, 0.335], "{sun:?} {maps:?}");
         assert!(super::light(&[0; super::LIGHT_BYTES]).is_none());
         assert!(super::light(&[0xff; super::LIGHT_BYTES]).is_none());
     }

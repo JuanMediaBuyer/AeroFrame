@@ -17,7 +17,6 @@ pub(crate) struct Camera {
     pub(crate) sky: f32,
     /// `M`'s rows.
     pub(crate) rows: [[f32; 3]; 3],
-    pub(crate) near: f32,
     /// Tangents of half the field of view, across and up.
     pub(crate) tan: [f32; 2],
     pub(crate) right: [f32; 3],
@@ -55,7 +54,7 @@ pub(crate) fn camera(constants: &[u8; BYTES]) -> Option<Camera> {
         && dot(right, up).abs() < 0.01
         && dot(right, fore).abs() < 0.05
         && dot(up, fore).abs() < 0.05;
-    sound.then_some(Camera { scale, bias, sky, rows, near: -scale, tan: [across, high], right, up, fore })
+    sound.then_some(Camera { scale, bias, sky, rows, tan: [across, high], right, up, fore })
 }
 
 /// The inverse of three rows; none where they are flat.
@@ -90,7 +89,7 @@ mod tests {
     #[test]
     fn a_camera_is_read_back_and_nothing_else_is_one() {
         let c = camera(&test_constants([0.6, 0.7, -0.4], [1.02, 0.57], 0.1)).expect("a camera");
-        assert!((c.near - 0.1).abs() < 1e-6 && (c.tan[0] - 1.02).abs() < 1e-5 && (c.tan[1] - 0.57).abs() < 1e-5, "{c:?}");
+        assert!((c.scale + 0.1).abs() < 1e-6 && (c.tan[0] - 1.02).abs() < 1e-5 && (c.tan[1] - 0.57).abs() < 1e-5, "{c:?}");
         assert!(dot(c.up, [0.0, 0.0, 1.0]) > 0.0 && dot(c.fore, unit([0.6, 0.7, -0.4]).unwrap().0) > 0.9999);
         // A place, there and back.
         let back = inverse(c.rows).expect("an inverse");
@@ -98,6 +97,11 @@ mod tests {
         let seen = back.map(|r| dot(r, place));
         assert!((seen[2] - 7.0).abs() < 1e-3 && (seen[0] / seen[2] - 0.3).abs() < 1e-4 && (seen[1] / seen[2] + 0.2).abs() < 1e-4, "{seen:?}");
         assert_eq!(camera(&[0; BYTES]), None);
+        // One as the title has it in play.
+        let played = [0.78784525, 0.44316295, -0.05000025, -1.000005, 0.78327954, 0.0024748161, 0.107835, -0.084695727, 0.022887489, 0.99278861, -7.9464196e-10, 0.44256458, -0.052370794, 0.05, 10000.0, -2.9957085f32];
+        let bytes: Vec<u8> = played.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let c = camera(bytes.as_slice().try_into().expect("64 bytes")).expect("the title's camera");
+        assert!((c.tan[0] / c.tan[1] - 16.0 / 9.0).abs() < 0.01 && c.up[2] > 0.99 && c.fore[1] > 0.99, "{c:?}");
         assert_eq!(camera(&[0xff; BYTES]), None);
         let mut skewed = test_constants([1.0, 0.0, 0.0], [1.0, 0.5], 0.1);
         skewed[20..24].copy_from_slice(&3.0f32.to_le_bytes());

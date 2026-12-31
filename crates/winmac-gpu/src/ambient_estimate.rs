@@ -1079,7 +1079,8 @@ mod noise_tests {
 }
 
 /// The Metal passes' constants: those of [`set::constants`], [`noise_tick`] behind them, and where the camera looks
-/// ([`WORLD`]), with the title's own near distance and field of view in place of the usual ones.
+/// ([`WORLD`]), with the title's own field of view in place of the usual one. Not its near distance (0.05, half the usual
+/// one): every length here, the shade's radius first, was chosen and played with the usual.
 fn constants_bytes(given: &set::Pass) -> Vec<u8> {
     let world = *WORLD.lock().unwrap_or_else(|e| e.into_inner());
     words_of(given, noise_tick(), world).into_iter().flat_map(u32::to_le_bytes).collect()
@@ -1090,7 +1091,6 @@ fn words_of(given: &set::Pass, tick: u32, world: Option<crate::camera::Camera>) 
     words.push(tick);
     match world {
         Some(c) => {
-            words[3] = c.near.to_bits();
             words[4] = c.tan[1].to_bits();
             words.push(1);
             words.extend([c.right, c.up, c.fore].as_flattened().iter().map(|f| f.to_bits()));
@@ -1131,9 +1131,9 @@ mod world_tests {
         let without = super::words_of(&given, 7, None);
         assert_eq!((without.len(), without[29]), (40, 7));
         assert!(without[30..].iter().all(|&w| w == 0));
-        let c = crate::camera::Camera { near: 0.2, tan: [1.0, 0.5], right: [1.0, 0.0, 0.0], up: [0.0, 0.0, 1.0], fore: [0.0, 1.0, 0.0], ..Default::default() };
+        let c = crate::camera::Camera { tan: [1.0, 0.5], right: [1.0, 0.0, 0.0], up: [0.0, 0.0, 1.0], fore: [0.0, 1.0, 0.0], ..Default::default() };
         let with = super::words_of(&given, 7, Some(c));
-        assert_eq!((with[3], with[4], with[30]), (0.2f32.to_bits(), 0.5f32.to_bits(), 1));
+        assert_eq!((with[3], with[4], with[30]), (without[3], 0.5f32.to_bits(), 1));
         assert_eq!(with[31..].iter().map(|&w| f32::from_bits(w)).collect::<Vec<_>>(), [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0]);
     }
 }
