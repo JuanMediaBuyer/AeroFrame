@@ -17,7 +17,7 @@ enum { W = TREE_W, H = TREE_H, POINTS = 160 * 90, SAMPLES = 15, COPIES = 8, KIND
 typedef struct {
     float level, strength, radius, near_z, tan_y, follow, most; uint32_t width, height, flat; float air; uint32_t slices;
     float jump, fresh, dt, held, mean_part, turn, least_part, most_part, sky_gain, sky_least, sky_power, floor[3];
-    uint32_t sky_width, sky_height; float reflect_least;
+    uint32_t sky_width, sky_height; float reflect_least; uint32_t tick, world; float camera[9];
 } Set;
 
 static float noise(int x, int y, int s) {
@@ -102,7 +102,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     }
     id<MTLTexture> depth = texture(dev, MTLPixelFormatR32Float, W, H), rad = texture(dev, MTLPixelFormatRGBA32Float, W / 2, H / 2);
     id<MTLTexture> light = texture(dev, MTLPixelFormatR32Uint, W, H), shown = texture(dev, MTLPixelFormatR32Uint, W, H);
-    id<MTLBuffer> cells = [dev newBufferWithLength:(2 * 2304 + 2 + 288) * 16 options:0], points = [dev newBufferWithLength:POINTS * 48 options:0];
+    id<MTLBuffer> cells = [dev newBufferWithLength:(2 * 2304 + 2 + 288 + 266) * 16 options:0], points = [dev newBufferWithLength:POINTS * 48 options:0];
     id<MTLBuffer> zs = [dev newBufferWithLength:POINTS * 4 options:0], nodes = [dev newBufferWithLength:144 * 5 * 48 options:0], leaves = [dev newBufferWithLength:2304 * 32 options:0];
     id<MTLBuffer> listed = [dev newBufferWithLength:16 options:0], asked = [dev newBufferWithLength:65536 * 48 options:MTLResourceStorageModePrivate];
     static float z[W * H], r[W / 2 * (H / 2) * 4];

@@ -2852,8 +2852,8 @@
    },
    "from": "profile",
    "proof": "offline",
-   "evidence": "A correction of the picture. In a recording of a street the previous frame's depth has seven readers (reflections on the screen, their filter, the contact shade) and one writer, which is left out; the programs refuse history and reflections without it. Offscreen every pixel of the depth is the title's to 0.12 %",
-   "limits": "Not played. Two small passes and four clears: 0.10 ms of GPU a frame at 883x497, measured offscreen by itself",
+   "evidence": "A correction of the picture. In a recording of a street the previous frame's depth has seven readers (reflections on the screen, their filter, the contact shade) and one writer, which is left out; the programs refuse history and reflections without it. Offscreen every pixel of the depth is the title's to 0.12 %. Until 31 December it began the images and did not keep the depth in play (kept=false, camera=None in air-1231-000511): the title gives its camera as a plain buffer's view, not a constant buffer's; both are read now, and the log says whenever that turns",
+   "limits": "Not played with the depth kept: what the reflections cost with their history valid is not known. Two small passes and four clears: 0.10 ms of GPU a frame at 883x497, measured offscreen by itself",
    "code": [
     [
      "crates/winmac-gpu/src/resolve_images.rs",
@@ -2861,6 +2861,63 @@
     ]
    ],
    "back": "WINMAC_METAL_RESOLVE_IMAGES=0",
+   "arm64": "same"
+  },
+  {
+   "id": "ambient-world",
+   "title": "The light around held by direction in the world",
+   "status": "option",
+   "commit": [],
+   "set": {
+    "WINMAC_AMBIENT_WORLD": "1"
+   },
+   "from": "profiles/light-1080p.txt",
+   "proof": "offline",
+   "evidence": "The recordings of 31 December, 12.44: tilting the camera from a sunset down to the beach turns sand, person and far trees dark and cold. The estimate averaged only what the screen shows. Offscreen, the same sand with the sky out of the picture: 47 % of its light and 54 % of its warmth without, 87 % and 93 % with",
+   "limits": "Not played. 0.034 ms a frame for the pass, 0.004 to 0.012 in the gather and raise, up to 0.12 in the reflections' pass where no pixel reflects anything (884x498, offscreen). What was never on the screen is not known",
+   "code": [
+    [
+     "crates/winmac-gpu/src/ambient_estimate.rs",
+     "WINMAC_AMBIENT_WORLD"
+    ]
+   ],
+   "back": "WINMAC_AMBIENT_WORLD=0",
+   "arm64": "same"
+  },
+  {
+   "id": "distant-sun",
+   "title": "The sun's shadows past the shadow maps, found on the screen",
+   "status": "option",
+   "commit": [],
+   "set": {
+    "WINMAC_DISTANT_SUN": "1"
+   },
+   "from": "profiles/light-1080p.txt",
+   "proof": "offline",
+   "evidence": "The recordings of 31 December, 12.34 to 12.37: trees and road in the sun from afar turn dark at a fixed distance. CS_ShadowRenderTiledCascadesCB fades its last map to full sun and multiplies by an image CS_RTDistantShadowTrace32_Tiled traces; nothing builds what it traces here, so every ray misses. Offscreen a wall 120 m away shades the ground before it, open ground stays lit",
+   "limits": "Not played. 0.078 ms a frame with every pixel past the maps (884x498, offscreen), less the title's pass it replaces (not measured). What stands off the screen shades nothing",
+   "code": [
+    [
+     "crates/winmac-gpu/src/distant_sun.rs",
+     "WINMAC_DISTANT_SUN"
+    ]
+   ],
+   "back": "WINMAC_DISTANT_SUN=0",
+   "arm64": "same"
+  },
+  {
+   "id": "light-1080p",
+   "title": "City Performance with the light put right",
+   "status": "option",
+   "commit": [],
+   "set": {
+    "WINMAC_AMBIENT_REFLECT": "1.0"
+   },
+   "from": "profiles/light-1080p.txt",
+   "proof": "none",
+   "evidence": "city-1080p with ambient-world, distant-sun and reflections as bright as the light around",
+   "limits": "Not played",
+   "back": "PROFILE=city-1080p",
    "arm64": "same"
   },
   {

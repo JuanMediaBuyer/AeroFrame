@@ -219,8 +219,29 @@ written, the test always fails. It also begins the reflections of every pixel, w
 ray was traced. With the switch, the distance and the roughness are written by the title's own arithmetic, from its
 own camera constants, and the reflections, the cloth's light and two more images start empty. It is two small compute
 passes and four clears, 0.10 ms a frame at 883x497 on an M5 Air, measured by itself. Look for `WINMAC_METAL_RESOLVE_IMAGES` in the log: `kept=true` means the distance is
-written. What rough surfaces would reflect of the probes' light is still not made; `WINMAC_SKIP_PROBE_RESOLVE=0`
+written; the line comes again whenever that turns. What rough surfaces would reflect of the probes' light is still not made; `WINMAC_SKIP_PROBE_RESOLVE=0`
 dispatches the original resolve and gather, at their cost. Not played yet.
+
+### Light that goes when the sky leaves the picture
+
+`WINMAC_AMBIENT_WORLD=1` (off by default; on in `profiles/light-1080p.txt`; Metal with `WINMAC_AMBIENT=estimate`). The estimate
+of the light around averages what the screen shows. Tilt the camera from a sunset down to the beach and the sky is not in
+that average any more: the sand turns dark and cold. With the switch, 256 directions of the world around the camera hold
+the light last seen there. Those in the picture follow it; the others keep theirs, count for less with time (half after
+half a minute) and with how much of what is in the picture changes, and are dropped at a cut. They get brighter and darker with
+what is in the picture, as the title scales all light with its exposure. What a surface gets then
+depends on the way it faces: the least light of `WINMAC_AMBIENT_FLOOR` too, between 0.6 and 1.6 of it and the same on
+average, and what `WINMAC_AMBIENT_REFLECT_FLOOR` gives a rough surface. 0.05 to 0.17 ms a frame at 884x498 on an M5 Air,
+offscreen. Not played yet.
+
+### Sunlight that turns to shade as you come near
+
+`WINMAC_DISTANT_SUN=1` (off by default; on in `profiles/light-1080p.txt`; Metal without ray tracing). Past its shadow maps the
+title traces rays for the sun's shadows. Nothing builds the structures those rays need here, so everything out there
+stood in full sun until the maps reached it. With the switch each such pixel looks for what stands between it and the sun
+in the depth buffer, 70 m far. What is not on the screen shades nothing, so some shadows still come late. 0.08 ms a frame
+at 884x498 on an M5 Air, offscreen, in place of the title's pass. `done=true` in the line `WINMAC_DISTANT_SUN` of the log
+means it runs. Not played yet.
 
 ### M4 Max Series X ray-tracing preset (`WINMAC_SET=m4max-seriesx`)
 

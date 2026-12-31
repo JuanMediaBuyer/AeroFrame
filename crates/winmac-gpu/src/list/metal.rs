@@ -1941,6 +1941,65 @@ impl Recording {
         self.reflections_begun = true;
     }
 
+    /// The first bytes, from `from` on, of the constants the bound table `slot` has at `dword`: under a constant buffer's
+    /// view or, as the title's screen passes have them, a plain buffer's.
+    fn table_bytes<const N: usize>(&self, (slot, dword): (u8, u32), from: u64) -> Option<[u8; N]> {
+        let Some(Root::Table(table)) = self.roots[1].get(usize::from(slot)) else { return None };
+        let pin = crate::descriptor::view(table + u64::from(dword) * 4)?;
+        let (at, bytes) = match &*pin {
+            &crate::descriptor::View::Constant(at, bytes) => (at, u64::from(bytes)),
+            view => crate::descriptor::host::buffer_range(view)?,
+        };
+        let mut held = [0u8; N];
+        (bytes >= from + N as u64 && crate::host::read_into((at + from) as *const u8, &mut held)).then_some(held)
+    }
+
+    /// `WINMAC_DISTANT_SUN=1`: the shade past the shadow maps, in place of the dispatch about to be recorded with `p` where
+    /// that is the title's tracing of it and nothing builds what it traces (`crate::distant_sun`). Whether it was.
+    /// The caller has flushed the pending clears and ended the pass.
+    fn distant_sun(&mut self, p: &crate::pipeline::metal::MetalPipeline) -> bool {
+        use crate::descriptor::View;
+        use crate::distant_sun as sun;
+        if !sun::on() || !p.stages.first().is_some_and(|(shader, _)| shader.hash == sun::PROGRAM) || crate::pipeline::builder_runs() {
+            return false;
+        }
+        let image = |(slot, dword): (u8, u32), written: bool| -> Option<This> {
+            let Some(Root::Table(table)) = self.roots[1].get(usize::from(slot)) else { return None };
+            let pin = crate::descriptor::view(table + u64::from(dword) * 4)?;
+            let placed = crate::descriptor::host::placed_texture(&pin);
+            match placed.as_ref().unwrap_or(&pin) {
+                &View::Unordered(r, ..) if written && r != 0 => Some(r as This),
+                &View::Shader(r, _) if !written && r != 0 => Some(r as This),
+                _ => None,
+            }
+        };
+        let camera = self.table_bytes(sun::CAMERA, 0).and_then(|held| crate::camera::camera(&held));
+        let light = self.table_bytes(sun::LIGHT, 0).and_then(|held| sun::light(&held));
+        let turn = self.table_bytes(sun::FRAME, sun::TURN).map(u32::from_le_bytes);
+        let images = image(sun::DEPTH, false).zip(image(sun::SHADE, true));
+        static DONE: Turns = Turns::new();
+        let mut done = false;
+        if let (Some(camera), Some(light), Some((depth, shade))) = (camera, light, images) {
+            let turn = turn.unwrap_or(0);
+            let given = sun::Given { camera, light, turn, tick: turn % 64 };
+            if crate::metal::lineage::noting() {
+                let told = |t: This| crate::resource::told(t);
+                self.current.notes.push(note_line("X\tdistant sun", &[told(depth)], &[told(shade)]));
+            }
+            let (s, k) = (&mut self.current.stream, &mut self.current.keep);
+            s.barrier();
+            done = sun::shade(s, k, &given, depth, shade);
+            s.barrier();
+        }
+        if let Some((frames, turns)) = DONE.turned(done) {
+            tracing::info!(
+                done, camera = camera.is_some(), light = light.is_some(), images = images.is_some(), turn, frames, turns,
+                sun = ?light.map(|l| l.2), "WINMAC_DISTANT_SUN: the sun's shadows past the shadow maps are found on the screen instead of traced"
+            );
+        }
+        done
+    }
+
     /// Runs `WINMAC_AMBIENT=estimate` passes on Metal right after matching
     /// compute dispatches (matching `draw::State::ambient`).
     fn ambient(&mut self, p: &crate::pipeline::metal::MetalPipeline) {
@@ -1988,6 +2047,10 @@ impl Recording {
                 self.current.notes.push(note_line(&format!("X\t{what}"), &reads, &writes));
             }
         }
+        let camera = (role & crate::ambient::RESOLVES != 0)
+            .then(|| self.table_bytes(crate::resolve_images::CAMERA, 0))
+            .flatten()
+            .and_then(|held| crate::camera::camera(&held));
         // What a resolve that is not dispatched leaves for other passes besides the light, before the estimate's own.
         if role & crate::ambient::RESOLVES != 0 && probe_resolve_left_out() && crate::resolve_images::on() {
             use crate::resolve_images as left;
@@ -1996,15 +2059,7 @@ impl Recording {
             empty.dedup();
             let past = image(uav, left::PAST_DEPTH).zip(image(srv, left::DEPTH));
             let (surface, flags) = (image(srv, left::SURFACE), image(uav, left::PAST_FLAGS));
-            let camera = || {
-                let Some(Root::Table(table)) = self.roots[1].get(usize::from(left::CAMERA.0)) else { return None };
-                let pin = crate::descriptor::view(table + u64::from(left::CAMERA.1) * 4)?;
-                let &View::Constant(at, bytes) = &*pin else { return None };
-                let mut held = [0u8; 64];
-                (bytes as usize >= held.len() && crate::host::read_into(at as *const u8, &mut held)).then_some(())?;
-                left::camera(&held)
-            };
-            let camera = camera();
+            let camera = camera.as_ref().and_then(left::camera);
             // The caller has flushed the pending clears and ended the pass, as before a dispatch.
             if crate::metal::lineage::noting() {
                 let told = |all: &[This]| all.iter().map(|&t| crate::resource::told(t)).collect::<Vec<_>>();
@@ -2018,10 +2073,11 @@ impl Recording {
             let cleared = empty.iter().filter(|&&i| left::empty(s, k, i)).count();
             let kept = past.zip(camera).is_some_and(|((to, from), camera)| left::keep_past(s, k, camera, from, surface, to, flags));
             s.barrier();
-            static LOGGED: std::sync::Once = std::sync::Once::new();
-            LOGGED.call_once(|| {
-                tracing::info!(cleared, kept, ?camera, "WINMAC_METAL_RESOLVE_IMAGES: the left-out resolve's other images are begun, and its depth and roughness kept for the next frame");
-            });
+            // Said at the first frame, and whenever what was kept is not any more or is again.
+            static KEPT: Turns = Turns::new();
+            if let Some((frames, turns)) = KEPT.turned(kept) {
+                tracing::info!(cleared, kept, ?camera, frames, turns, "WINMAC_METAL_RESOLVE_IMAGES: the left-out resolve's other images are begun, and its depth and roughness kept for the next frame");
+            }
         }
         let s = &mut self.current.stream;
         let k = &mut self.current.keep;
@@ -2036,7 +2092,7 @@ impl Recording {
         } else if role & crate::ambient::RESOLVES != 0 {
             if let Some(light) = image(ResourceType::Uav, crate::ambient::LIGHT) {
                 let depth = image(ResourceType::Srv, crate::ambient::DEPTH);
-                crate::ambient_estimate::metal_raise(s, k, light, depth);
+                crate::ambient_estimate::metal_raise(s, k, light, depth, camera);
             }
             if let Some(cloth) = image(ResourceType::Uav, crate::ambient::CLOTH) {
                 crate::ambient_estimate::metal_hold_cloth(s, k, cloth);
@@ -2747,6 +2803,26 @@ static RESOLVE_RAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 fn skip_final_gather(pipeline: This) -> bool {
     gather_unread(SKIP_GATHER.on(), probe_resolve_left_out(), RESOLVE_RAN.load(std::sync::atomic::Ordering::Relaxed))
         && crate::pipeline::is_one_of(pipeline, &GATHERS)
+}
+
+/// Counts calls and tells when their answer turns: at the first, and at the first sixteen changes after it.
+struct Turns(std::sync::atomic::AtomicU64);
+
+impl Turns {
+    const fn new() -> Self {
+        Self(std::sync::atomic::AtomicU64::new(0))
+    }
+
+    /// How many calls came before this one and which turn it is, where `now` is not what it was.
+    fn turned(&self, now: bool) -> Option<(u64, u64)> {
+        use std::sync::atomic::Ordering::Relaxed;
+        // The calls above, the turns in five bits, the last answer in the lowest.
+        let was = self.0.load(Relaxed);
+        let (calls, turns, last) = (was >> 6, was >> 1 & 31, was & 1 != 0);
+        let turned = calls == 0 || last != now && turns < 16;
+        self.0.store((calls + 1) << 6 | (turns + u64::from(turned)) << 1 | u64::from(if turned || turns >= 16 { now } else { last }), Relaxed);
+        turned.then_some((calls, turns + 1))
+    }
 }
 
 /// Whether nothing reads what the gather writes: asked for, the resolve left out, and none run since the start.
@@ -4399,6 +4475,10 @@ impl Recording {
             };
             self.flush_pending_clears("indirect");
             self.end_pass();
+            if self.distant_sun(p) {
+                self.note_left_out();
+                return true;
+            }
             // Group counts come from the records: user data reads 0, every lane.
             self.thread_counts = [0; 3];
             self.pending_twin_uses.clear();
@@ -6143,7 +6223,7 @@ mod tests {
         let size = |w: u32, h: u32| (f32::from_bits(w), f32::from_bits(h));
         let set = |(w, h): (f32, f32), (sw, sh): (f32, f32)| -> Vec<u8> {
             [1.0, 1.0, 0.6, 0.1, 0.45, 1.0, 0.0, w, h, 0.0, 0.0, 0.0, 3.0, 0.0, 0.033, 0.5, 0.2, 1.2, 0.2, 2.5, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, sw, sh, 0.0]
-                .into_iter().flat_map(f32::to_le_bytes).collect()
+                .into_iter().chain([0.0; 11]).flat_map(f32::to_le_bytes).collect()
         };
         let (none, half, whole) = ((0.0, 0.0), size(w / 2, h / 2), size(w, h));
         s.ambient(0, 0, r.handle, 0, [8, 9, 1], &set(half, none));
@@ -6174,6 +6254,273 @@ mod tests {
         }
         println!("ambient light {sum:016x}");
         m.release(from.handle);
+        m.release(out.handle);
+    }
+
+    /// A picture of a flat ground 3 m under a camera that looks along `fore`: what the depth buffer holds and what each
+    /// place sends out, by `light(direction, place)`, with a wall where `wall(place)` says.
+    fn ground_seen(fore: [f32; 3], tan: [f32; 2], (w, h): (u32, u32), wall: &dyn Fn([f32; 3]) -> bool, light: &dyn Fn([f32; 3], bool) -> [f32; 3]) -> (Vec<f32>, Vec<[f32; 3]>) {
+        use crate::camera::{camera, dot, test_constants};
+        let c = camera(&test_constants(fore, tan, 0.1)).expect("a camera");
+        let (mut depth, mut sent) = (Vec::new(), Vec::new());
+        for y in 0..h {
+            for x in 0..w {
+                let aim = [(x as f32 + 0.5) / w as f32 * 2.0 - 1.0, 1.0 - (y as f32 + 0.5) / h as f32 * 2.0, 1.0];
+                let ray = c.rows.map(|r| dot(r, aim));
+                let ground = if ray[2] < -1e-5 { -3.0 / ray[2] } else { f32::INFINITY };
+                // A wall across the view, 120 m ahead.
+                let at = if ray[1] > 1e-5 { 120.0 / ray[1] } else { f32::INFINITY };
+                let z = if at < ground && wall(ray.map(|v| v * at)) { at } else { ground };
+                let long = dot(ray, ray).sqrt();
+                depth.push(if z < 8000.0 { 0.1 / z } else { 0.0 });
+                sent.push(light(ray.map(|v| v / long), z < 8000.0));
+            }
+        }
+        (depth, sent)
+    }
+
+    /// `WINMAC_DISTANT_SUN`: a wall 120 m away with the sun low behind it shades the ground before it for as long as its
+    /// shadow is, the ground alone is never shaded, and what the title's shadow maps reach is left to them.
+    #[test]
+    fn the_sun_past_the_shadow_maps_is_shaded_by_what_stands_there() {
+        use crate::distant_sun as sun;
+        let name = "the_sun_past_the_shadow_maps_is_shaded_by_what_stands_there";
+        let Some(m) = crate::metal::metal() else {
+            println!("SKIPPED {name}: no Metal bridge");
+            return;
+        };
+        let (w, h) = (884u32, 498u32);
+        let (tan, fore) = ([1.02f32, 0.575], [0.0f32, 1.0, -0.03]);
+        let row = u64::from(w * 4).next_multiple_of(256);
+        let bytes = (row * u64::from(h)).next_multiple_of(65536) as usize;
+        let depth = crate::resource::test_texture_for(w.into(), h, 41, 0, 1 | 4);
+        let shade = crate::resource::test_texture_for((w / 2).into(), h / 2, 57, 0, 1 | 4);
+        let t = |r| crate::metal::texture::texture(r).expect("a Metal texture");
+        let held = crate::camera::test_constants(fore, tan, 0.1);
+        let camera = crate::camera::camera(&held).expect("a camera");
+        let high = 12.0f32.to_radians();
+        let light = sun::light(&sun::test_constants([0.0, -high.cos(), -high.sin()], [3.0, 10.0, 30.0])).expect("a light");
+        assert!((light.2[1] - high.cos()).abs() < 1e-5);
+        let from = m.new_buffer(bytes).expect("buffer");
+        let out = m.new_buffer(bytes).expect("buffer");
+        for walled in [false, true] {
+            let wall = |p: [f32; 3]| walled && p[0].abs() < 40.0 && p[2] < 7.0;
+            let (deep, _) = ground_seen(fore, tan, (w, h), &wall, &|_, _| [0.0; 3]);
+            for y in 0..h as usize {
+                // SAFETY: a row of the buffer just made.
+                unsafe { std::ptr::copy_nonoverlapping(deep[y * w as usize..].as_ptr(), (from.cpu + y * row as usize) as *mut f32, w as usize) };
+            }
+            let (mut s, mut keep) = (Stream::default(), Vec::new());
+            s.upload(from.handle, 0, row, row * u64::from(h), t(depth).handle, 0, 0, [0; 3], [w, h, 1]);
+            s.barrier();
+            let given = sun::Given { camera, light, turn: 1, tick: 5 };
+            assert!(sun::shade(&mut s, &mut keep, &given, depth, shade));
+            s.barrier();
+            let whole = t(shade);
+            let texel = if whole.small_format().is_some() { 4 } else { 2 };
+            s.download(whole.handle, 0, 0, [0; 3], [w / 2, h / 2, 1], out.handle, 0, row, row * u64::from(h / 2));
+            let serial = m.submit(&mut s).expect("submit");
+            assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+            assert_eq!(m.errors(), 0);
+            let back = crate::camera::inverse(camera.rows).expect("an inverse");
+            // How much sun the ground gets `y` metres ahead and `x` to the side, over a few pixels.
+            let gets = |x: f32, y: f32| -> f32 {
+                let c = back.map(|r| crate::camera::dot(r, [x, y, -3.0]));
+                let at = [(c[0] / c[2] * 0.5 + 0.5) * (w / 2) as f32, (0.5 - c[1] / c[2] * 0.5) * (h / 2) as f32].map(|v| v as i32);
+                let mut sum = 0.0;
+                for dx in -4..5 {
+                    // SAFETY: the GPU is done; a texel of the rows copied.
+                    let v = unsafe { *((out.cpu + at[1] as usize * row as usize + (at[0] + dx) as usize * texel) as *const u16) };
+                    assert_eq!(v >> 8, 1, "the frame count");
+                    sum += (f32::from(v & 255) / 255.0).powi(2);
+                }
+                sum / 9.0
+            };
+            // The largest map ends about 38 m ahead: past it the image counts.
+            // The wall is 10 m over the ground: its shadow is 47 m long, from 120 m away to 73.
+            println!("{name}: walled {walled}: {:?}", [20.0, 45.0, 60.0, 80.0, 90.0, 100.0, 110.0, 200.0].map(|y| (gets(0.0, y) * 100.0).round() / 100.0));
+            for y in [10.0, 20.0, 34.0, 45.0, 60.0] {
+                assert!(gets(0.0, y) > 0.97, "{y} m: {}", gets(0.0, y));
+            }
+            for y in [90.0, 100.0] {
+                let got = gets(0.0, y);
+                assert!(if walled { got < 0.45 } else { got > 0.97 }, "{y} m: {got}, walled {walled}");
+            }
+        }
+        // What it costs a frame, all of the picture past the maps (printed, not judged).
+        let (mut s, mut keep) = (Stream::default(), Vec::new());
+        for tick in 0..300 {
+            assert!(sun::shade(&mut s, &mut keep, &sun::Given { camera, light, turn: tick, tick }, depth, shade));
+        }
+        let started = std::time::Instant::now();
+        let serial = m.submit(&mut s).expect("submit");
+        assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+        println!("{name}: {:.3} ms a frame at {w}x{h}", started.elapsed().as_secs_f64() * 1000.0 / 300.0);
+        m.release(from.handle);
+        m.release(out.handle);
+    }
+
+    /// `WINMAC_AMBIENT_WORLD`: the same sand gets the same light with a sunset in the picture and with the camera tilted
+    /// down until it is not. Without it the sand turns dark and cold, as recorded in play.
+    #[test]
+    fn the_sand_keeps_the_light_of_a_sky_that_leaves_the_picture() {
+        use crate::metal::texture::kind::TWO;
+        let name = "the_sand_keeps_the_light_of_a_sky_that_leaves_the_picture";
+        let Some(m) = crate::metal::metal() else {
+            println!("SKIPPED {name}: no Metal bridge");
+            return;
+        };
+        let (w, h) = (884u32, 498u32);
+        let tan = [1.02f32, 0.575];
+        let [radiance, light, depth] = [(w, h, 26), (w, h, 42), (w, h, 20)]
+            .map(|(w, h, dxgi)| crate::metal::texture::texture(test_texture(w.into(), h, dxgi, 1)).expect("a Metal texture"));
+        let all = |t: &MetalTexture| u64::from(t.width) | u64::from(t.height) << 32;
+        let twin = depth.depth_twin().expect("depth twin");
+        let (r, l) = (radiance.view((format::mtl::RG11B10_FLOAT, TWO, 0, 1, 0, 1, 0)).expect("view"), light.view((format::mtl::R32_UINT, TWO, 0, 1, 0, 1, 0)).expect("view"));
+        let p0 = &twin.planes[0];
+        let d = depth.view((depth.format, TWO, 0, 1, 0, 1, 0)).expect("view");
+        let row = u64::from(w * 4).next_multiple_of(256);
+        let bytes = (row * u64::from(h)).next_multiple_of(65536) as usize;
+        let sky = |ray: [f32; 3], solid: bool| match solid {
+            true => [0.20f32, 0.16, 0.12],
+            false if ray[1] > 0.5 => [2.0, 1.0, 0.4],
+            false => [0.3, 0.45, 0.8],
+        };
+        let packed = |c: [f32; 3]| -> u32 {
+            let float = |v: f32, bits: i32| {
+                let e = v.max(1e-4).log2().floor();
+                ((e as i32 + 15) << bits | ((v / e.exp2() - 1.0) * (1 << bits) as f32) as i32) as u32
+            };
+            float(c[0], 6) | float(c[1], 6) << 11 | float(c[2], 5) << 22
+        };
+        let (level, down) = ([0.0f32, 1.0, -0.12], [0.0f32, 1.0, -1.1]);
+        let made = [(level, 1.0f32), (down, 1.0), (down, 2.0)].map(|(fore, exposed)| {
+            let (deep, sent) = ground_seen(fore, tan, (w, h), &|_| false, &|ray, solid| sky(ray, solid).map(|v| v * exposed));
+            let buffers = [m.new_buffer(bytes).expect("buffer"), m.new_buffer(bytes).expect("buffer")];
+            for y in 0..h as usize {
+                for x in 0..w as usize {
+                    let (i, at) = (y * w as usize + x, y * row as usize + x * 4);
+                    // SAFETY: a texel of the rows of the buffers just made.
+                    unsafe {
+                        *((buffers[0].cpu + at) as *mut f32) = deep[i];
+                        *((buffers[1].cpu + at) as *mut u32) = packed(sent[i]);
+                    }
+                }
+            }
+            (fore, buffers)
+        });
+        let out = m.new_buffer(bytes).expect("buffer");
+        let size = |w: u32, h: u32| (f32::from_bits(w), f32::from_bits(h));
+        let set = |fore: [f32; 3], world: bool, sky: (f32, f32), floor: f32| -> Vec<u8> {
+            let c = crate::camera::camera(&crate::camera::test_constants(fore, tan, 0.1)).expect("a camera");
+            let (w, h) = size(w, h);
+            let mut v = vec![1.0, 1.0, 0.6, 0.1, tan[1], 0.12, 0.0, w, h, 0.0, 0.0, 0.0, 12.0, 0.8, 0.033, 0.5, 0.2, 1.2, 0.2, 2.5, 0.0, 0.0, 1.0, floor, floor, floor, sky.0, sky.1, 0.0, 0.0];
+            v.push(f32::from_bits(u32::from(world)));
+            v.extend([c.right, c.up, c.fore].as_flattened());
+            v.into_iter().flat_map(f32::to_le_bytes).collect()
+        };
+        // The light the ground 9 m ahead gets after 90 frames of one view.
+        let frames = |fore: [f32; 3], buffers: &[crate::metal::SharedBuffer; 2], world: bool, floor: f32| -> [f32; 3] {
+            let mut s = Stream::default();
+            s.upload(buffers[0].handle, 0, row, row * u64::from(h), p0.handle, 0, 0, [0; 3], [w, h, 1]);
+            s.upload(buffers[1].handle, 0, row, row * u64::from(h), radiance.handle, 0, 0, [0; 3], [w, h, 1]);
+            s.barrier();
+            assert!(depth.record_twin_sync(true, &mut s));
+            s.barrier();
+            let (plain, whole) = (set(fore, world, (0.0, 0.0), floor), set(fore, world, size(w, h), floor));
+            for _ in 0..90 {
+                s.ambient(0, 0, r.handle, 0, [8, 9, 1], &plain);
+                s.ambient(1, 0, 0, 0, [1, 1, 1], &plain);
+                s.ambient(2, 0, d.handle, r.handle, [8, 9, 1], &whole);
+                if world {
+                    s.ambient(10, 0, 0, 0, [1, 1, 1], &plain);
+                }
+                s.ambient(3, 0, d.handle, 0, [20, 45, 1], &plain);
+            }
+            s.clear_uav(2, l.handle, 0, all(&light), 1, [0; 4]);
+            s.barrier();
+            s.ambient(3, 0, d.handle, 0, [20, 45, 1], &plain);
+            s.ambient(4, l.handle, d.handle, 0, [w.div_ceil(8), h.div_ceil(8), 1], &plain);
+            s.barrier();
+            s.download(light.handle, 0, 0, [0; 3], [w, h, 1], out.handle, 0, row, row * u64::from(h));
+            let serial = m.submit(&mut s).expect("submit");
+            assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+            assert_eq!(m.errors(), 0);
+            let c = crate::camera::camera(&crate::camera::test_constants(fore, tan, 0.1)).expect("a camera");
+            let p = crate::camera::inverse(c.rows).expect("an inverse").map(|r| crate::camera::dot(r, [0.0, 9.0, -3.0]));
+            let (x, y) = (((p[0] / p[2] * 0.5 + 0.5) * w as f32) as usize, ((0.5 - p[1] / p[2] * 0.5) * h as f32) as usize);
+            assert!(x < w as usize && y < h as usize, "in the picture: {x},{y}");
+            // SAFETY: the GPU is done; a texel of the rows copied.
+            let v = unsafe { *((out.cpu + y * row as usize + x * 4) as *const u32) };
+            [0, 9, 18].map(|shift| (v >> shift & 511) as f32 * ((v >> 27) as f32 - 24.0).exp2())
+        };
+        let warm = |c: [f32; 3]| c[0] / c[2];
+        let bright = |c: [f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        let [(level, first), (down, second), (_, exposed)] = &made;
+        let mut lost = Vec::new();
+        for world in [false, true] {
+            let (seen, unseen) = (frames(*level, first, world, 0.0), frames(*down, second, world, 0.0));
+            let again = frames(*level, first, world, 0.0);
+            // The title turns its exposure up while the camera looks down: the sky that is not seen goes with it.
+            let (before, after) = (bright(frames(*down, second, world, 0.0)), bright(frames(*down, exposed, world, 0.0)));
+            println!("{name}: world {world}: twice the exposure, {:.2} times the light", after / before);
+            assert!((1.6..2.3).contains(&(after / before)), "{before} {after}");
+            println!("{name}: world {world}: sky in the picture {seen:.3?}, out of it {unseen:.3?}, back {again:.3?}");
+            // Against the light with both views known: at first nobody has seen the ground under the camera.
+            lost.push((bright(unseen) / bright(again), warm(unseen) / warm(again), bright(again) / bright(seen)));
+        }
+        assert!(lost[0].0 < 0.6, "the defect itself: {lost:?}");
+        assert!((0.8..1.25).contains(&lost[1].0) && (0.8..1.25).contains(&lost[1].1) && (0.9..1.1).contains(&lost[1].2), "{lost:?}");
+        // The least light is one for all ways a surface may face without the switch; with it the sand, which faces the sky,
+        // gets more of it than the average.
+        let least = [false, true].map(|world| bright(frames(*level, first, world, 1.0)));
+        println!("{name}: the least light, sand: {least:.3?}");
+        assert!((least[0] - 1.0).abs() < 0.02 && (1.05..1.61).contains(&least[1]), "{least:?}");
+        // What the pass costs a frame (printed, not judged).
+        let mut s = Stream::default();
+        for _ in 0..300 {
+            s.ambient(10, 0, 0, 0, [1, 1, 1], &set(*level, true, (0.0, 0.0), 0.0));
+        }
+        let started = std::time::Instant::now();
+        let serial = m.submit(&mut s).expect("submit");
+        assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+        println!("{name}: {:.3} ms a frame", started.elapsed().as_secs_f64() * 1000.0 / 300.0);
+        for world in [false, true, false, true] {
+            let mut s = Stream::default();
+            for _ in 0..200 {
+                s.ambient(3, 0, d.handle, 0, [20, 45, 1], &set(*level, world, (0.0, 0.0), 0.2));
+                s.ambient(4, l.handle, d.handle, 0, [w.div_ceil(8), h.div_ceil(8), 1], &set(*level, world, (0.0, 0.0), 0.2));
+            }
+            let started = std::time::Instant::now();
+            let serial = m.submit(&mut s).expect("submit");
+            assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+            println!("{name}: gather and raise, world {world}: {:.3} ms a frame", started.elapsed().as_secs_f64() * 1000.0 / 200.0);
+        }
+        // No reflection at all: the least the sand is given, and the pass's time.
+        let held = [false, true].map(|world| {
+            let mut s = Stream::default();
+            let mut filled = set(*level, world, (0.0, 0.0), 0.0);
+            filled[28 * 4..29 * 4].copy_from_slice(&0.15f32.to_le_bytes());
+            for _ in 0..200 {
+                s.clear_uav(2, l.handle, 0, all(&light), 1, [0; 4]);
+                s.barrier();
+                s.ambient(6, l.handle, d.handle, 0, [w.div_ceil(8), h.div_ceil(8), 1], &filled);
+            }
+            s.barrier();
+            s.download(light.handle, 0, 0, [0; 3], [w, h, 1], out.handle, 0, row, row * u64::from(h));
+            let started = std::time::Instant::now();
+            let serial = m.submit(&mut s).expect("submit");
+            assert!(m.wait(serial, std::time::Duration::from_secs(20)) >= serial);
+            println!("{name}: clear and hold, world {world}: {:.3} ms a frame", started.elapsed().as_secs_f64() * 1000.0 / 200.0);
+            // SAFETY: the GPU is done; a texel of the rows copied, on the ground.
+            let v = unsafe { *((out.cpu + 400 * row as usize + 442 * 4) as *const u32) };
+            bright([0, 9, 18].map(|shift| (v >> shift & 511) as f32 * ((v >> 27) as f32 - 24.0).exp2()))
+        });
+        println!("{name}: the sand reflects {held:.3?}");
+        assert!(held[1] > held[0] * 1.02 && held[1] < held[0] * 2.6, "{held:?}");
+        for (_, buffers) in &made {
+            buffers.iter().for_each(|b| m.release(b.handle));
+        }
         m.release(out.handle);
     }
 
@@ -6225,11 +6572,8 @@ mod tests {
         fill(&mut s, r11, 1, 1.0f32.to_bits());
         s.barrier();
         // The title's constants: `scale / (bias + 1 - depth)` is `0.1 / depth` with -0.1 and -1.
-        let mut held = [0u8; 64];
-        for (at, v) in [(8, -0.1f32), (12, -1.0), (56, 10_000.0)] {
-            held[at..at + 4].copy_from_slice(&v.to_le_bytes());
-        }
-        let camera = left::camera(&held).expect("a camera");
+        let held = crate::camera::camera(&crate::camera::test_constants([1.0, 0.0, 0.0], [1.0, 0.56], 0.1)).expect("a camera");
+        let camera = left::camera(&held).expect("what the resolve reads of it");
         assert!(left::keep_past(&mut s, &mut keep, camera, depth, Some(surface), past, Some(flags)));
         for r in [rgb9, r11, half] {
             assert!(left::empty(&mut s, &mut keep, r));

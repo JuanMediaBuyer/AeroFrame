@@ -17,12 +17,12 @@ int main(void) { @autoreleasepool {
         if (!m) gather = [d newComputePipelineStateWithFunction:[l newFunctionWithName:@"ambient_gather"] error:&e];
         else depths = [d newComputePipelineStateWithFunction:[l newFunctionWithName:@"ambient_depths"] error:&e];
     }
-    id<MTLBuffer> cells = [d newBufferWithLength:(2 * CELLS + 2 + 288) * 16 options:0], points = [d newBufferWithLength:160 * 90 * 48 options:0], z = [d newBufferWithLength:160 * 90 * 4 options:0];
+    id<MTLBuffer> cells = [d newBufferWithLength:(2 * CELLS + 2 + 288 + 266) * 16 options:0], points = [d newBufferWithLength:160 * 90 * 48 options:0], z = [d newBufferWithLength:160 * 90 * 4 options:0];
     MTLTextureDescriptor *t = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR32Float width:W height:H mipmapped:NO];
     id<MTLTexture> depth = [d newTextureWithDescriptor:t]; t.pixelFormat = MTLPixelFormatR32Uint; t.usage = 3; id<MTLTexture> light = [d newTextureWithDescriptor:t];
     static float dv[W * H]; static uint32_t in[W * H], out[2][W * H]; int differ = 0, changed = 0; double at[2][R];
     for (int scene = 0; scene < 6; scene++) {
-        float s[29] = {1, 1, 0.6f, 0.1f, 0.45f, [15] = scene & 1 ? 0.15f : 2.5f, [16] = 0.2f, 1.2f, 0.2f, 2.5f, [28] = scene & 1 ? -1.0f : 0.15f};
+        float s[40] = {1, 1, 0.6f, 0.1f, 0.45f, [15] = scene & 1 ? 0.15f : 2.5f, [16] = 0.2f, 1.2f, 0.2f, 2.5f, [28] = scene & 1 ? -1.0f : 0.15f};
         memcpy(s + 7, (uint32_t[]){W, H}, 8);
         for (int i = 0; i < W * H; i++) {
             int x = i % W, y = i / W;

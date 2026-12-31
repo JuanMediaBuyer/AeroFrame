@@ -1078,9 +1078,64 @@ mod noise_tests {
     }
 }
 
-/// The Metal passes' constants: those of [`set::constants`], and [`noise_tick`] behind them.
+/// The Metal passes' constants: those of [`set::constants`], [`noise_tick`] behind them, and where the camera looks
+/// ([`WORLD`]), with the title's own near distance and field of view in place of the usual ones.
 fn constants_bytes(given: &set::Pass) -> Vec<u8> {
-    set::constants(given).into_iter().chain([noise_tick()]).flat_map(u32::to_le_bytes).collect()
+    let world = *WORLD.lock().unwrap_or_else(|e| e.into_inner());
+    words_of(given, noise_tick(), world).into_iter().flat_map(u32::to_le_bytes).collect()
+}
+
+fn words_of(given: &set::Pass, tick: u32, world: Option<crate::camera::Camera>) -> Vec<u32> {
+    let mut words = set::constants(given).to_vec();
+    words.push(tick);
+    match world {
+        Some(c) => {
+            words[3] = c.near.to_bits();
+            words[4] = c.tan[1].to_bits();
+            words.push(1);
+            words.extend([c.right, c.up, c.fore].as_flattened().iter().map(|f| f.to_bits()));
+        }
+        None => words.extend([0; 10]),
+    }
+    words
+}
+
+/// `WINMAC_AMBIENT_WORLD=1` (Metal only; off unless set): the estimate holds the light around the camera by its direction
+/// in the world (`ambient_world` in `tools/metal/bridge/ambient-source.h`), and so knows what is out of the picture.
+///
+/// Without it the light of a place is the average of what the screen shows. Tilting the camera from a sunset down to the
+/// beach takes the sky off the screen, and the sand, the person on it and the trees far away turn dark and cold with it
+/// (recorded in play on 31 December 2026).
+fn world_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = var("WINMAC_AMBIENT_WORLD").is_some_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("WINMAC_AMBIENT_WORLD=1: the light around is held by direction in the world, in and out of the picture");
+        }
+        on
+    })
+}
+
+/// The camera of the frame whose light was raised last; none where the title's constants were no camera's, or the switch
+/// is off: every pass is then as it was.
+static WORLD: Mutex<Option<crate::camera::Camera>> = Mutex::new(None);
+/// Seconds between the last two frames kept, as bits.
+static LAST_DT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+#[cfg(test)]
+mod world_tests {
+    #[test]
+    fn the_camera_stands_behind_the_other_constants() {
+        let given = super::settings(1.0);
+        let without = super::words_of(&given, 7, None);
+        assert_eq!((without.len(), without[29]), (40, 7));
+        assert!(without[30..].iter().all(|&w| w == 0));
+        let c = crate::camera::Camera { near: 0.2, tan: [1.0, 0.5], right: [1.0, 0.0, 0.0], up: [0.0, 0.0, 1.0], fore: [0.0, 1.0, 0.0], ..Default::default() };
+        let with = super::words_of(&given, 7, Some(c));
+        assert_eq!((with[3], with[4], with[30]), (0.2f32.to_bits(), 0.5f32.to_bits(), 1));
+        assert_eq!(with[31..].iter().map(|&w| f32::from_bits(w)).collect::<Vec<_>>(), [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0]);
+    }
 }
 
 /// Metal equivalent of [`keep`]: averages `radiance` into the 64x36 cells and
@@ -1116,6 +1171,7 @@ pub(crate) fn metal_keep(
         keep.push(d.clone());
     }
     let ms = frame_ms();
+    LAST_DT.store((ms / 1000.0).to_bits(), Ordering::Relaxed);
     let given = set::Pass {
         size: [t.width, t.height],
         follow: set::follow(settle(), ms),
@@ -1147,9 +1203,11 @@ pub(crate) fn metal_raise(
     keep: &mut Vec<std::sync::Arc<crate::metal::texture::MetalTexture>>,
     light: This,
     depth: Option<This>,
+    camera: Option<crate::camera::Camera>,
 ) -> bool {
     use crate::metal::format::{self, mtl};
     use crate::metal::texture::kind;
+    *WORLD.lock().unwrap_or_else(|e| e.into_inner()) = camera.filter(|_| world_on());
     let Some(share) = share() else { return false };
     if !KEPT.load(Ordering::Relaxed) || left_out() & set::NO_RAISE != 0 {
         return false;
@@ -1186,6 +1244,10 @@ pub(crate) fn metal_raise(
             _ => (0, bytes.clone()),
         };
         stream.ambient(2, 0, dh, rh, [set::CX / 8, set::CY / 4, 1], &place_bytes);
+        if WORLD.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+            let around = set::Pass { dt: f32::from_bits(LAST_DT.load(Ordering::Relaxed)), ..given };
+            stream.ambient(10, 0, 0, 0, [1, 1, 1], &constants_bytes(&around));
+        }
         stream.ambient(3, 0, dh, 0, [set::PX / 8, set::PY / 2, 1], &bytes);
     }
     stream.ambient(4, light_view.handle, dh, 0, [lt.width.div_ceil(8), lt.height.div_ceil(8), 1], &bytes);

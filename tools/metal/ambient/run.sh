@@ -88,13 +88,13 @@ int main(void) {
             cache = [dev newBufferWithLength:160*90*sizeof(float) options:MTLResourceStorageModePrivate];
             if (!cache) return 1;
         }
-        id<MTLBuffer> cells = [dev newBufferWithLength:(2*CELLS+2)*16 options:MTLResourceStorageModeShared];
+        id<MTLBuffer> cells = [dev newBufferWithLength:(2*CELLS+2+288+266)*16 options:MTLResourceStorageModeShared];
         id<MTLBuffer> points = [dev newBufferWithLength:POINT_FLOATS*4 options:MTLResourceStorageModeShared];
         id<MTLTexture> depth = texture(dev, MTLPixelFormatR32Float);
         id<MTLTexture> light = texture(dev, MTLPixelFormatR32Uint);
         if (!cells || !points || !depth || !light || !queue) return 1;
         // AmbientSet, with integer image dimensions in words 7 and 8.
-        float s[30] = {1, 1, 0.6f, 0.1f, 0.58f, [16]=0.2f, 1.2f, 0.2f, 2.5f};
+        float s[40] = {1, 1, 0.6f, 0.1f, 0.58f, [16]=0.2f, 1.2f, 0.2f, 2.5f};
         if (occlusion) s[4] = 0.45f; // Default tan_y in ambient_set::shade.
         memcpy(s+7, (uint32_t[]){W, H}, 8);
         static float z[W*H], reference[POINT_FLOATS];

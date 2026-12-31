@@ -74,6 +74,10 @@ start city "$repro" PROFILE=city-1080p; own='^WINMAC_(RENDER_SCALE|UPSCALER_MODE
 diff <(sort "$work/mid" | grep -E '^WINMAC_' | grep -vE "$own") <(sort "$work/city" | grep -E '^WINMAC_' | grep -vE "$own")
 for v in RENDER_SCALE=0.46 REDSTONE_NEURAL=1 REDSTONE_NEURAL_EXPLICIT=1 METAL_LAZY_STEP_MB=4 LIST_PRIORITY=1; do has city "WINMAC_$v"; done
 no grep -qE '^WINMAC_(REDSTONE_NEURAL|METAL_LAZY_STEP_MB|LIST_PRIORITY)=' "$work/mid"; has mid WINMAC_RENDER_SCALE=0.50
+# The city's with the light put right: three lines more, and the city's as it was played.
+start light "$repro" PROFILE=light-1080p; own='^WINMAC_(AMBIENT_WORLD|DISTANT_SUN|AMBIENT_REFLECT)='
+diff <(grep -E '^WINMAC_' "$work/city" | sort) <(grep -E '^WINMAC_' "$work/light" | grep -vE "$own" | sort)
+for v in AMBIENT_WORLD=1 DISTANT_SUN=1 AMBIENT_REFLECT=1.0; do has light "WINMAC_$v"; done; no grep -qE "$own" "$work/city"
 # The dearer one: all of the clear one, and more behind it.
 start dear "$repro" PROFILE=fidelity-1080p; has clear WINMAC_DEPTH16_BIAS=1; has dear WINMAC_FULL_SUN_SHADOWS=1; no grep -q '^WINMAC_FULL_SUN_SHADOWS=' "$work/clear"
 [ -z "$(comm -23 <(engine clear | grep -v '^WINMAC_TITLE_SET=') <(engine dear))" ]

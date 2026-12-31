@@ -4665,7 +4665,7 @@ enum {
                      // resource heap, sampler heap, tlab address, tlab bytes, threads x y z, a mesh
                      // dispatch's threads x y z (16 operands in all)
     K_SYNC_DEPTH = 23, // mode (0 u16->d, 1 d->u16, 2 u32->d, 3 d->u32, 4 u8->s, 5 s->u8), src tex, dst tex, w, h
-    K_AMBIENT = 24, // pass (0 keep..6 hold, 8 and 9 what a left-out resolve keeps), uav tex, srv tex, sky tex, gx, gy, gz, const_ptr, const_len
+    K_AMBIENT = 24, // pass (0 keep..6 hold, 8 and 9 what a left-out resolve keeps, 10 world, 11 distant sun), uav tex, srv tex, sky tex, gx, gy, gz, const_ptr, const_len
     K_CLEAR_UAV = 25, // mode (0 buf, 1..9 tex), handle, p2, p3, p4, v0|v1, v2|v3
     K_EXPAND_RECTS_INDIRECT = 26,
     K_SPATIAL_UPSCALE = 27, // src tex, dst tex, in w, in h, out w, out h
@@ -5526,10 +5526,10 @@ static id<MTLComputePipelineState> expand_rects_pipeline(int rewrite)
 
 static id<MTLComputePipelineState> ambient_pipeline(u64 pass)
 {
-    static id<MTLComputePipelineState> made[10];
+    static id<MTLComputePipelineState> made[12];
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        ambient_cells = [device newBufferWithLength:(2 * 2304 + 2 + 2 * 144) * 16 options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked];
+        ambient_cells = [device newBufferWithLength:(2 * 2304 + 2 + 2 * 144 + 256 + 10) * 16 options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked];
         ambient_points = [device newBufferWithLength:160 * 90 * 48 options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked];
         if (ambient_cells) { memset(ambient_cells.contents, 0, ambient_cells.length); make_resident(ambient_cells); }
         if (ambient_points) { memset(ambient_points.contents, 0, ambient_points.length); make_resident(ambient_points); }
@@ -5580,8 +5580,8 @@ static id<MTLComputePipelineState> ambient_pipeline(u64 pass)
         }
         id<MTLLibrary> l = [device newLibraryWithSource:[NSString stringWithUTF8String:AMBIENT_SOURCE] options:co error:&e];
         if (!l) fprintf(stderr, "winmac_metal: ambient library failed: %s\n", e.localizedDescription.UTF8String ?: "?");
-        static NSString *names[10] = {@"ambient_keep", @"ambient_mean", @"ambient_place", @"ambient_gather", @"ambient_raise", @"ambient_air", @"ambient_hold", @"ambient_hold_f", @"resolve_depth", @"resolve_flags"};
-        for (int i = 0; i < 10; i++) {
+        static NSString *names[12] = {@"ambient_keep", @"ambient_mean", @"ambient_place", @"ambient_gather", @"ambient_raise", @"ambient_air", @"ambient_hold", @"ambient_hold_f", @"resolve_depth", @"resolve_flags", @"ambient_world", @"distant_sun"};
+        for (int i = 0; i < 12; i++) {
             id<MTLFunction> f = [l newFunctionWithName:names[i]];
             made[i] = f ? [device newComputePipelineStateWithFunction:f error:&e] : nil;
             if (!made[i]) fprintf(stderr, "winmac_metal: ambient[%d] failed: %s\n", i, e.localizedDescription.UTF8String ?: "?");
@@ -5653,7 +5653,7 @@ static id<MTLComputePipelineState> ambient_pipeline(u64 pass)
             fprintf(stderr, "winmac_metal: ambient hold reads the points' depths %s (WINMAC_METAL_AMBIENT_HOLD_DEPTH=1)\n", hold_depths ? "once" : "as before");
         }
     });
-    return pass < 10 ? made[pass] : nil;
+    return pass < 12 ? made[pass] : nil;
 }
 
 static id<MTLComputePipelineState> clamp_batch_pipeline(void)
@@ -8268,8 +8268,8 @@ static NTSTATUS submit(void *p)
                 depth_gather = store_depth ? o : NULL;
                 if (store_depth) ap = cached_gather;
                 if (use_depth) ap = cached_raise;
-                static const MTLSize tgs[10] = {
-                    {8, 4, 1}, {1, 1, 1}, {8, 4, 1}, {8, 2, 1}, {8, 8, 1}, {8, 8, 2}, {8, 8, 1}, {8, 8, 1}, {8, 8, 1}, {8, 8, 1}
+                static const MTLSize tgs[12] = {
+                    {8, 4, 1}, {1, 1, 1}, {8, 4, 1}, {8, 2, 1}, {8, 8, 1}, {8, 8, 2}, {8, 8, 1}, {8, 8, 1}, {8, 8, 1}, {8, 8, 1}, {16, 16, 1}, {8, 8, 1}
                 };
                 // The stream counts 8x8 shading tiles. Combine 4x4 of them;
                 // ambient_raise bounds-checks the last partial row and column.

@@ -24,6 +24,8 @@ mod ambient;
 #[cfg(windows)]
 mod ambient_estimate;
 #[cfg(windows)]
+mod camera;
+mod distant_sun;
 mod resolve_images;
 // Plain std, so its tests run everywhere.
 #[cfg(any(windows, test))]

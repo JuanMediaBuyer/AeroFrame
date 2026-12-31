@@ -43,10 +43,9 @@ pub(crate) fn on() -> bool {
 }
 
 /// The three numbers of the camera's constants the resolve makes a distance with: `scale / (bias + 1 - depth)`, and what
-/// it keeps for the sky (bytes 8, 12 and 56). None where they are no camera's: the depth stays unwritten then.
-pub(crate) fn camera(constants: &[u8; 64]) -> Option<[f32; 3]> {
-    let at = |i: usize| f32::from_le_bytes(constants[i..i + 4].try_into().expect("four bytes"));
-    let (scale, bias, sky) = (at(8), at(12), at(56));
+/// it keeps for the sky. None where they are no camera's: the depth stays unwritten then.
+pub(crate) fn camera(held: &crate::camera::Camera) -> Option<[f32; 3]> {
+    let crate::camera::Camera { scale, bias, sky, .. } = *held;
     let distance = |depth: f32| scale / (bias + 1.0 - depth);
     let (near, middle) = (distance(1.0), distance(0.5));
     let sound = near.is_finite() && near > 0.0 && near < 100.0 && middle.is_finite() && middle > near && sky.is_finite() && sky > near;
@@ -122,13 +121,7 @@ pub(crate) fn empty(stream: &mut crate::metal::Stream, keep: &mut Vec<Arc<MetalT
 mod tests {
     #[test]
     fn only_a_cameras_constants_make_a_distance() {
-        let held = |scale: f32, bias: f32, sky: f32| {
-            let mut b = [0u8; 64];
-            for (at, v) in [(8, scale), (12, bias), (56, sky)] {
-                b[at..at + 4].copy_from_slice(&v.to_le_bytes());
-            }
-            super::camera(&b)
-        };
+        let held = |scale: f32, bias: f32, sky: f32| super::camera(&crate::camera::Camera { scale, bias, sky, ..Default::default() });
         assert_eq!(held(-0.1, -1.0, 1.0e6), Some([-0.1, -1.0, 65504.0]));
         // A far end at 8 km.
         assert!(held(-0.100_001_25, -1.000_012_5, 8000.0).is_some());

@@ -1,0 +1,29 @@
+# City Performance with the light put right: `PROFILE=light-1080p tools/macos/m5-air.sh play`. Not played yet: city-1080p stays as it was
+# played on 31 December (26.7 fps), so that the two can be told apart. The lines of city-1080p, explained there:
+WINMAC_OUTPUT=1920x1080
+WINMAC_METALFX_FG=redstone
+WINMAC_SHARPNESS=50
+WINMAC_SHADOW_DETAIL=1
+WINMAC_METAL_PRESENT_FILTER=cubic
+WINMAC_METAL_PRESENT_FILTER_EXPLICIT=1
+WINMAC_CULL_AREA_FIX=1
+WINMAC_DEPTH16_BIAS=1
+WINMAC_AMBIENT_NOISE_MOVES=1
+WINMAC_METAL_ANISO=16
+WINMAC_TITLE_SET=ssro_sample_count=2,lighting_quality=1,shadow_soft_shadows=2+shadow_particle_shadows=1,decal_quality=2+deepsurface_quality=2+alpha_transmission=2+pom_quality=1
+WINMAC_RENDER_SCALE=0.46
+WINMAC_REDSTONE_NEURAL=1
+WINMAC_REDSTONE_NEURAL_EXPLICIT=1
+WINMAC_METAL_LAZY_STEP_MB=4
+WINMAC_LIST_PRIORITY=1
+# What differs:
+# The light around is held by direction in the world: sand, people and trees keep a sunset's light when the camera tilts down and the
+# sky leaves the picture, and what stands in the shade is shaded by where the light comes from instead of evenly. Offscreen: sand
+# keeps 87 % of its light in place of 47 %. 0.05 ms a frame, and up to 0.12 more where a whole picture reflects nothing of its own.
+WINMAC_AMBIENT_WORLD=1
+# The sun's shadows past the title's shadow maps, found on the screen: before, everything out there stood in full sun until the
+# maps reached it, and a dark front went ahead of the camera. 0.08 ms a frame, less the title's own pass it replaces.
+WINMAC_DISTANT_SUN=1
+# A reflection may be as bright as the light around it, not half: the hold was for skies seen through walls, and the scene on the
+# screen is reflected now (WINMAC_METAL_RESOLVE_IMAGES). No GPU time.
+WINMAC_AMBIENT_REFLECT=1.0
